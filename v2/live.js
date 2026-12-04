@@ -1,4 +1,5 @@
 import { normalizeVisual } from '../studio/schema.js';
+const normalizeLive = (raw) => normalizeVisual(2, raw);
 
 const scene = document.getElementById('scene');
 const promo = document.querySelector('.promo');
@@ -140,7 +141,7 @@ function startRotation() {
 }
 
 function boot(raw) {
-  const settings = normalizeVisual(raw || {});
+  const settings = normalizeLive(raw || {});
   applyChrome(settings);
   const built = itemsFrom(settings);
   const exact = sameItems(built, defaultItems());

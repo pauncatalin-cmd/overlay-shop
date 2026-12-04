@@ -1,0 +1,36 @@
+#studio .version-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 18px}
+#studio .version-switch button{min-height:44px}
+#studio .step-kicker{margin:0 0 10px}
+#studio .progress{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 18px}
+#studio .progress button{min-height:28px!important;height:28px;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;position:relative;cursor:pointer}
+#studio .progress button::before{content:"";position:absolute;left:0;right:0;top:12px;height:4px;background:#ffffff22}
+#studio .progress button.is-on::before,#studio .progress button.is-done::before{background:var(--gold,#ffd34f)}
+#studio .wizard-nav{display:flex;gap:10px;margin-top:8px}
+#studio .wizard-nav .btn{flex:1;width:auto}
+#studio .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#studio .preset{min-height:44px;text-align:left;cursor:pointer;width:100%}
+#studio .preset.is-on{outline:1px solid var(--gold,#ffd34f);outline-offset:-1px}
+#studio .swatch-dot{display:block;height:8px;margin:-2px 0 8px;background:linear-gradient(90deg,var(--a),var(--b))}
+#studio .summary{display:grid;gap:8px;margin:0 0 14px}
+#studio .summary div{display:grid;grid-template-columns:minmax(120px,.9fr) minmax(0,1.1fr);gap:12px;align-items:start;font-size:12px;line-height:1.4;border-bottom:1px solid #ffffff10;padding-bottom:6px}
+#studio .summary dt{color:#929e96}
+#studio .summary dd{margin:0;text-align:right;word-break:break-word}
+#studio .order-code{display:block;margin-top:8px;padding:10px;background:#080c0d;border:1px solid #ffffff20;color:#ffd34f;font:12px/1.45 ui-monospace,monospace;word-break:break-all}
+#studio .field-error{margin:4px 0 0;color:#ffb4a8;font-size:12px}
+#studio .phone-shell{margin-left:auto;margin-right:auto}
+#studio .preview-fab,#studio .sheet-backdrop{display:none}
+#studio .sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:25}
+#studio .preview-fab[hidden]{display:none!important}
+#studio .field,#studio .grid2{min-width:0}
+#studio input,#studio select,#studio textarea{max-width:100%}
+@media(max-width:760px){
+  #studio .presets,#studio .grid2{grid-template-columns:1fr}
+  #studio .preview-wrap{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:100%;overflow:auto;transform:translateY(105%);background:#101415;margin:0}
+  #studio .preview-wrap.is-open{top:0;height:100%;transform:none;padding-bottom:78px}
+  #studio .preview-fab{display:flex;position:fixed;left:16px;right:16px;bottom:14px;z-index:35;width:auto;justify-content:center}
+  #studio .sheet-backdrop:not([hidden]){display:block}
+  #studio.page-pad{padding-bottom:84px}
+}
+@media(min-width:761px){
+  #studio .preview-wrap{position:sticky;top:22px}
+}
