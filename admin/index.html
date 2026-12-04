@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Generator KIP Overlay</title>
+<meta name="theme-color" content="#080a0b">
+<link rel="icon" href="../assets/kip-emblem.png?v=studio-v2">
+<link rel="stylesheet" href="../studio/base.css?v=studio-v2">
+<link rel="stylesheet" href="../theme.css?v=studio-v2">
+<link rel="stylesheet" href="../studio/wizard.css?v=studio-v2">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <a class="brand-mark" href="https://pauncatalin-cmd.github.io/kip-zone/" aria-label="KIP Zone">KIP<span>ZONE</span></a>
+      <div>
+        <h2 class="brand-title">Generator studio</h2>
+        <div class="brand-sub">Doar pentru comenzi plătite</div>
+      </div>
+    </div>
+    <a href="../" class="back">← Studio</a>
+  </header>
+
+  <section class="hero">
+    <p class="eyebrow">KIP / ADMIN</p>
+    <h1>LINKUL DE<br><span>EMISIE.</span></h1>
+    <p>Lipește mesajul de pe WhatsApp sau codul KIP1 / KIP2. După parolă primești linkul de Browser Source, fără watermark, la 1080 × 1920.</p>
+  </section>
+
+  <main class="studio-layout">
+    <section class="panel">
+      <h2>Generează linkul.</h2>
+      <p class="panel-note">Parola și secretul de semnare stau în variabilele de mediu ale proiectului Vercel. Nu se salvează în pagină.</p>
+      <div class="field">
+        <label for="password">Parolă</label>
+        <input id="password" type="password" autocomplete="current-password">
+      </div>
+      <div class="field">
+        <label for="order">Mesaj sau cod de comandă</label>
+        <textarea id="order" placeholder="Lipește mesajul primit pe WhatsApp"></textarea>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn primary" id="make">Generează linkul</button>
+        <button type="button" class="btn ghost" id="copy" hidden>Copiază linkul</button>
+      </div>
+      <p class="notice" id="notice"></p>
+      <div id="summary"></div>
+      <details class="delivery-info">
+        <summary>Variabile de mediu</summary>
+        <div class="delivery-content">
+          <p>În Vercel → Project → Settings → Environment Variables, pentru Production:</p>
+          <p><strong>OVERLAY_SIGNING_SECRET</strong> — secretul HMAC, minim 16 caractere, recomandat 32 sau mai mult.</p>
+          <p><strong>ADMIN_PASSWORD</strong> — parola acestei pagini, minim 8 caractere.</p>
+          <p><strong>OVERLAY_PUBLIC_ORIGIN</strong> — opțional, originea publică fără slash la final, dacă linkul trebuie să folosească un domeniu anume.</p>
+          <p>Pagina publică rămâne pe GitHub Pages. Generatorul și overlay-ul semnat rulează pe deployment-ul Vercel al acestui repo.</p>
+        </div>
+      </details>
+    </section>
+    <aside class="panel preview-col">
+      <p class="eyebrow">Overlay semnat</p>
+      <h2>1080 × 1920</h2>
+      <p class="panel-note">Apare după generare. În OBS sau TikTok Live Studio folosești linkul, nu această pagină.</p>
+      <div class="phone-shell">
+        <div class="preview">
+          <iframe id="frame" title="Overlay semnat" hidden></iframe>
+        </div>
+      </div>
+      <p class="order-code" id="url" hidden></p>
+    </aside>
+  </main>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const endpoint = new URL('../api/studio', location.href);
+endpoint.searchParams.set('route', 'sign');
+
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+$('make').addEventListener('click', async () => {
+  $('notice').textContent = 'Se generează…';
+  $('copy').hidden = true;
+  $('url').hidden = true;
+  $('frame').hidden = true;
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: $('password').value, order: $('order').value })
+    });
+  } catch {
+    $('notice').textContent = 'Nu am putut contacta generatorul. Deschide pagina de pe domeniul Vercel, nu de pe GitHub Pages.';
+    return;
+  }
+  const type = response.headers.get('content-type') || '';
+  if (!type.includes('application/json')) {
+    $('notice').textContent = 'Generatorul răspunde doar pe deployment-ul Vercel, după ce setezi OVERLAY_SIGNING_SECRET și ADMIN_PASSWORD.';
+    return;
+  }
+  const data = await response.json();
+  if (!response.ok) {
+    $('notice').textContent = data.error || 'Nu am putut genera linkul.';
+    $('summary').innerHTML = '';
+    return;
+  }
+  $('notice').textContent = 'Linkul este gata. Copiază-l în sursa Browser.';
+  $('url').hidden = false;
+  $('url').textContent = data.url;
+  $('copy').hidden = false;
+  $('copy').dataset.url = data.url;
+  $('frame').hidden = false;
+  $('frame').src = data.url;
+  $('summary').innerHTML = `<dl class="summary">${(data.summary || []).map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
+});
+
+$('copy').addEventListener('click', async () => {
+  const url = $('copy').dataset.url || '';
+  try {
+    await navigator.clipboard.writeText(url);
+    $('notice').textContent = 'Linkul a fost copiat.';
+  } catch {
+    $('notice').textContent = 'Selectează linkul de sub preview și copiază-l manual.';
+  }
+});
+</script>
+</body>
+</html>

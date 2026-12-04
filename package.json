@@ -1,0 +1,8 @@
+{
+  "name": "kip-overlay-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/token.test.js"
+  }
+}
