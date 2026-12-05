@@ -4,12 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>Generator KIP Overlay</title>
+<title>Comenzi KIP Overlay</title>
 <meta name="theme-color" content="#080a0b">
-<link rel="icon" href="../assets/kip-emblem.png?v=studio-v2">
-<link rel="stylesheet" href="../studio/base.css?v=studio-v2">
-<link rel="stylesheet" href="../theme.css?v=studio-v2">
-<link rel="stylesheet" href="../studio/wizard.css?v=studio-v2">
+<link rel="icon" href="../assets/kip-emblem.png?v=studio-orders">
+<link rel="stylesheet" href="../studio/base.css?v=studio-orders">
+<link rel="stylesheet" href="../theme.css?v=studio-orders">
+<style>
+.order-list{display:grid;gap:10px}
+.order-card{border:1px solid #ffffff18;background:#0c1011;padding:12px;text-align:left;color:inherit;cursor:pointer;width:100%}
+.order-card.is-on{outline:1px solid #ffd34f}
+.order-card strong{color:#ffd34f}
+.order-meta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#a6ada7}
+.status-row,.edit-grid{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.status-row .btn,.edit-grid .btn{width:auto}
+.demo-banner{border:1px solid #ffd34f55;background:#1b1d12;color:#f6f3e9;padding:10px 12px;margin:0 0 12px;font-size:13px}
+.admin-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.8fr);gap:18px}
+@media(max-width:800px){.admin-layout{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div class="page">
@@ -17,7 +28,7 @@
     <div class="brand">
       <a class="brand-mark" href="https://pauncatalin-cmd.github.io/kip-zone/" aria-label="KIP Zone">KIP<span>ZONE</span></a>
       <div>
-        <h2 class="brand-title">Generator studio</h2>
+        <h2 class="brand-title">Comenzi studio</h2>
         <div class="brand-sub">Doar pentru comenzi plătite</div>
       </div>
     </div>
@@ -26,106 +37,223 @@
 
   <section class="hero">
     <p class="eyebrow">KIP / ADMIN</p>
-    <h1>LINKUL DE<br><span>EMISIE.</span></h1>
-    <p>Lipește mesajul de pe WhatsApp sau codul KIP2. După parolă primești linkul de Browser Source, fără watermark, la 1080 × 1920.</p>
+    <h1>COMENZILE.</h1>
+    <p>Lista comenzilor înregistrate. Generezi linkul curat de Browser Source după plată, la 1080 × 1920.</p>
   </section>
 
-  <main class="studio-layout">
+  <main class="admin-layout">
     <section class="panel">
-      <h2>Generează linkul.</h2>
-      <p class="panel-note">Parola și secretul de semnare stau în variabilele de mediu ale proiectului Vercel. Nu se salvează în pagină.</p>
+      <h2>Lista.</h2>
       <div class="field">
         <label for="password">Parolă</label>
         <input id="password" type="password" autocomplete="current-password">
       </div>
-      <div class="field">
-        <label for="order">Mesaj sau cod de comandă</label>
-        <textarea id="order" placeholder="Lipește mesajul primit pe WhatsApp"></textarea>
-      </div>
       <div class="actions">
-        <button type="button" class="btn primary" id="make">Generează linkul</button>
-        <button type="button" class="btn ghost" id="copy" hidden>Copiază linkul</button>
+        <button type="button" class="btn primary" id="load">Încarcă comenzile</button>
       </div>
       <p class="notice" id="notice"></p>
-      <div id="summary"></div>
+      <div id="demo"></div>
+      <div class="order-list" id="list"></div>
       <details class="delivery-info">
         <summary>Variabile de mediu</summary>
         <div class="delivery-content">
-          <p>În Vercel → Project → Settings → Environment Variables, pentru Production:</p>
-          <p><strong>OVERLAY_SIGNING_SECRET</strong> — secretul HMAC, minim 16 caractere, recomandat 32 sau mai mult.</p>
+          <p>În Vercel → Project → Storage, instalează integrarea Marketplace <strong>Upstash Redis</strong> (<code>vercel integration add upstash</code>). Ea completează:</p>
+          <p><strong>UPSTASH_REDIS_REST_URL</strong> — adresa REST a bazei Redis.</p>
+          <p><strong>UPSTASH_REDIS_REST_TOKEN</strong> — tokenul REST. Nu îl pune în git.</p>
+          <p><strong>OVERLAY_SIGNING_SECRET</strong> — secretul HMAC, minim 16 caractere.</p>
           <p><strong>ADMIN_PASSWORD</strong> — parola acestei pagini, minim 8 caractere.</p>
-          <p><strong>OVERLAY_PUBLIC_ORIGIN</strong> — opțional, originea publică fără slash la final, dacă linkul trebuie să folosească un domeniu anume.</p>
-          <p>Pagina publică rămâne pe GitHub Pages. Generatorul și overlay-ul semnat rulează pe deployment-ul Vercel al acestui repo.</p>
+          <p><strong>OVERLAY_PUBLIC_ORIGIN</strong> — opțional, originea publică fără slash la final.</p>
+          <p>Pe GitHub Pages, în <code>studio/public-config.js</code>, setează <code>API_ORIGIN</code> la originea deployment-ului Vercel (adresă publică, nu un secret). Gol înseamnă același domeniu.</p>
         </div>
       </details>
     </section>
-    <aside class="panel preview-col">
-      <p class="eyebrow">Overlay semnat</p>
-      <h2>1080 × 1920</h2>
-      <p class="panel-note">Apare după generare. În OBS sau TikTok Live Studio folosești linkul, nu această pagină.</p>
-      <div class="phone-shell">
-        <div class="preview">
-          <iframe id="frame" title="Overlay semnat" hidden></iframe>
-        </div>
+    <aside class="panel">
+      <p class="eyebrow">Comanda selectată</p>
+      <h2 id="selected-title">Nicio comandă</h2>
+      <p class="panel-note" id="selected-note">Alege o comandă din listă. Preview-ul de aici are watermark până generezi linkul curat.</p>
+      <div class="status-row" id="status-row" hidden></div>
+      <div id="summary"></div>
+      <div class="actions">
+        <button type="button" class="btn primary" id="make" hidden>Generează link curat</button>
+        <button type="button" class="btn ghost" id="copy" hidden>Copiază linkul</button>
       </div>
       <p class="order-code" id="url" hidden></p>
+      <div class="phone-shell">
+        <div class="preview">
+          <iframe id="frame" title="Preview comandă" hidden></iframe>
+        </div>
+      </div>
+      <details id="edit" hidden>
+        <summary>Modificare ulterioară · 5,00 €</summary>
+        <div class="edit-grid">
+          <div class="field"><label for="brand">Nume în bandă</label><input id="brand" maxlength="18"></div>
+          <div class="field"><label for="suffix">Sufix</label><input id="suffix" maxlength="8"></div>
+        </div>
+        <div class="field"><label for="texts">Texte, câte unul pe linie</label><textarea id="texts"></textarea></div>
+        <div class="field"><label for="notes">Alte cerințe</label><textarea id="notes"></textarea></div>
+        <button type="button" class="btn ghost" id="save">Salvează modificarea</button>
+      </details>
     </aside>
   </main>
 </div>
-<script>
+<script type="module">
 const $ = (id) => document.getElementById(id);
-const endpoint = new URL('../api/studio', location.href);
-endpoint.searchParams.set('route', 'sign');
+const STATUS = [['nou', 'nou'], ['platit', 'plătit'], ['livrat', 'livrat']];
+let orders = [];
+let selected = '';
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
+function endpoint(route) {
+  const url = new URL('../api/orders', location.href);
+  if (route) url.searchParams.set('route', route);
+  return url;
+}
+async function post(route, body) {
+  const response = await fetch(endpoint(route), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: $('password').value, ...body })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'Nu am putut continua.');
+  return data;
+}
+function current() {
+  return orders.find((order) => order.id === selected) || null;
+}
+function showPreview(order, cleanUrl) {
+  const frame = $('frame');
+  frame.hidden = false;
+  if (cleanUrl) {
+    frame.src = cleanUrl;
+    return;
+  }
+  frame.src = '../v2/overlay.html';
+  frame.onload = () => {
+    frame.contentWindow?.postMessage({ type: 'kip-preview', version: 2, visual: order.visual }, location.origin);
+  };
+}
+function renderSelected() {
+  const order = current();
+  $('make').hidden = !order;
+  $('edit').hidden = !order;
+  $('status-row').hidden = !order;
+  if (!order) return;
+  const when = new Date(order.createdAt).toLocaleString('ro-RO', { dateStyle: 'medium', timeStyle: 'short' });
+  const label = STATUS.find((item) => item[0] === order.status)?.[1] || order.status;
+  $('selected-title').textContent = order.id;
+  $('selected-note').textContent = `${when} · ${label} · ${order.theme} · ${order.textCount} texte · ${order.price}`;
+  $('summary').innerHTML = `<dl class="summary">${order.summary.map(([name, value]) => `<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
+  $('status-row').innerHTML = STATUS.map(([value, name]) => `<button type="button" class="btn ${order.status === value ? 'primary' : 'ghost'}" data-status="${value}">${name}</button>`).join('');
+  $('brand').value = order.visual.brand;
+  $('suffix').value = order.visual.suffix;
+  $('texts').value = order.visual.texts.filter((line) => line.trim()).join('\n');
+  $('notes').value = order.contact.notes || '';
+  showPreview(order);
+}
+function renderList() {
+  $('list').innerHTML = orders.map((order) => {
+    const when = new Date(order.createdAt).toLocaleString('ro-RO', { dateStyle: 'medium', timeStyle: 'short' });
+    const label = STATUS.find((item) => item[0] === order.status)?.[1] || order.status;
+    return `<button type="button" class="order-card ${order.id === selected ? 'is-on' : ''}" data-id="${esc(order.id)}"><div class="order-meta"><strong>${esc(order.id)}</strong><span>${esc(label)}</span></div><div class="order-meta"><span>${esc(when)}</span><span>${esc(order.contact.customerName)}</span></div><div>${esc(order.theme)} · ${order.textCount} texte · ${esc(order.price)}</div></button>`;
+  }).join('');
+  renderSelected();
+}
 
-$('make').addEventListener('click', async () => {
-  $('notice').textContent = 'Se generează…';
+$('load').addEventListener('click', async () => {
+  $('notice').textContent = 'Se încarcă…';
+  try {
+    const data = await post('list', {});
+    orders = data.orders || [];
+    selected = orders[0]?.id || '';
+    $('demo').innerHTML = data.store === 'memory' ? '<p class="demo-banner">Date de test — stocare locală în acest proces, nu Upstash Redis.</p>' : '';
+    $('notice').textContent = orders.length ? `${orders.length} comenzi.` : 'Nu există comenzi încă.';
+    $('copy').hidden = true;
+    $('url').hidden = true;
+    renderList();
+  } catch (error) {
+    $('notice').textContent = error.message;
+  }
+});
+
+$('list').addEventListener('click', (event) => {
+  const card = event.target.closest('[data-id]');
+  if (!card) return;
+  selected = card.dataset.id;
   $('copy').hidden = true;
   $('url').hidden = true;
-  $('frame').hidden = true;
-  let response;
+  renderList();
+});
+
+$('status-row').addEventListener('click', async (event) => {
+  const status = event.target.dataset?.status;
+  const order = current();
+  if (!status || !order) return;
   try {
-    response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ password: $('password').value, order: $('order').value })
-    });
-  } catch {
-    $('notice').textContent = 'Nu am putut contacta generatorul. Deschide pagina de pe domeniul Vercel, nu de pe GitHub Pages.';
-    return;
+    const data = await post('status', { id: order.id, status });
+    const index = orders.findIndex((item) => item.id === order.id);
+    if (index >= 0) orders[index] = data.order;
+    renderList();
+    $('notice').textContent = `${order.id} este marcată ${STATUS.find((item) => item[0] === status)?.[1]}.`;
+  } catch (error) {
+    $('notice').textContent = error.message;
   }
-  const type = response.headers.get('content-type') || '';
-  if (!type.includes('application/json')) {
-    $('notice').textContent = 'Generatorul răspunde doar pe deployment-ul Vercel, după ce setezi OVERLAY_SIGNING_SECRET și ADMIN_PASSWORD.';
-    return;
+});
+
+$('save').addEventListener('click', async () => {
+  const order = current();
+  if (!order) return;
+  const visual = {
+    ...order.visual,
+    brand: $('brand').value,
+    suffix: $('suffix').value,
+    texts: $('texts').value.split('\n').map((line) => line.trim()).filter(Boolean)
+  };
+  const contact = { ...order.contact, notes: $('notes').value };
+  try {
+    const data = await post('save', { id: order.id, visual, contact });
+    const index = orders.findIndex((item) => item.id === order.id);
+    if (index >= 0) orders[index] = data.order;
+    renderList();
+    $('notice').textContent = `Modificarea pentru ${order.id} a fost salvată.`;
+  } catch (error) {
+    $('notice').textContent = error.message;
   }
-  const data = await response.json();
-  if (!response.ok) {
-    $('notice').textContent = data.error || 'Nu am putut genera linkul.';
-    $('summary').innerHTML = '';
-    return;
+});
+
+$('make').addEventListener('click', async () => {
+  const order = current();
+  if (!order) return;
+  $('notice').textContent = 'Se generează linkul…';
+  try {
+    const data = await post('sign', { id: order.id });
+    $('url').hidden = false;
+    $('url').textContent = data.url;
+    $('copy').hidden = false;
+    $('copy').dataset.url = data.url;
+    showPreview(order, data.url);
+    $('notice').textContent = `Linkul curat pentru ${order.id} este gata.`;
+  } catch (error) {
+    $('notice').textContent = error.message;
   }
-  $('notice').textContent = 'Linkul este gata. Copiază-l în sursa Browser.';
-  $('url').hidden = false;
-  $('url').textContent = data.url;
-  $('copy').hidden = false;
-  $('copy').dataset.url = data.url;
-  $('frame').hidden = false;
-  $('frame').src = data.url;
-  $('summary').innerHTML = `<dl class="summary">${(data.summary || []).map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
 });
 
 $('copy').addEventListener('click', async () => {
-  const url = $('copy').dataset.url || '';
   try {
-    await navigator.clipboard.writeText(url);
+    await navigator.clipboard.writeText($('copy').dataset.url || '');
     $('notice').textContent = 'Linkul a fost copiat.';
   } catch {
-    $('notice').textContent = 'Selectează linkul de sub preview și copiază-l manual.';
+    $('notice').textContent = 'Selectează linkul și copiază-l manual.';
   }
+});
+
+window.addEventListener('message', (event) => {
+  if (event.origin !== location.origin || event.data?.type !== 'kip-preview-ready') return;
+  const order = current();
+  if (!order || $('frame').src.includes('route=overlay')) return;
+  $('frame').contentWindow?.postMessage({ type: 'kip-preview', version: 2, visual: order.visual }, location.origin);
 });
 </script>
 </body>

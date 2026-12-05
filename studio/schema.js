@@ -16,13 +16,15 @@ export const V2_PRESETS = [
 const PLATFORMS = ['TikTok Live Studio', 'OBS Studio'];
 
 export const DEFAULT_TEXTS = [
-  { label: 'LIVE PE TOATE PLATFORMELE', handle: 'LINK ÎN BIO' },
-  { label: 'HAI ÎN COMUNITATE!', handle: 'POATE NU DAI FOLLOW 😄' },
-  { label: 'ENERGIA LIVE-ULUI EȘTI TU', handle: 'MULȚUMESC PENTRU APRECIERI!' },
-  { label: '', handle: '' },
-  { label: '', handle: '' },
-  { label: '', handle: '' }
+  'LIVE PE TOATE PLATFORMELE',
+  'LINK ÎN BIO',
+  'HAI ÎN COMUNITATE!',
+  'POATE NU DAI FOLLOW 😄',
+  'ENERGIA LIVE-ULUI EȘTI TU',
+  'MULȚUMESC PENTRU APRECIERI!'
 ];
+
+const TEXT_LIMIT = 12;
 
 function clip(value, max) {
   return String(value ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -44,9 +46,21 @@ function oneOf(value, allowed, fallback) {
   return allowed.includes(value) ? value : fallback;
 }
 
-function textPair(value, fallback) {
-  if (!value || typeof value !== 'object') return { ...fallback };
-  return { label: clip(value.label, LINE_MAX), handle: clip(value.handle, LINE_MAX) };
+function normalizeTexts(input) {
+  if (!Array.isArray(input)) return DEFAULT_TEXTS.slice();
+  const lines = [];
+  for (const item of input) {
+    if (lines.length >= TEXT_LIMIT) break;
+    if (item == null || typeof item !== 'object') {
+      lines.push(clip(item, LINE_MAX));
+      continue;
+    }
+    const label = clip(item.label, LINE_MAX);
+    const handle = clip(item.handle, LINE_MAX);
+    if (label) lines.push(label);
+    if (handle && lines.length < TEXT_LIMIT) lines.push(handle);
+  }
+  return lines.length ? lines : [''];
 }
 
 export function defaultVisual(version) {
@@ -55,7 +69,6 @@ export function defaultVisual(version) {
 
 export function normalizeVisual(version, input) {
   const src = (version && typeof version === 'object') ? version : (input && typeof input === 'object' ? input : {});
-  const textsIn = Array.isArray(src.texts) ? src.texts : [];
   return {
     brand: clip(src.brand, 18) || 'KIPZONE',
     suffix: clip(src.suffix, 8) || '.RO',
@@ -65,12 +78,11 @@ export function normalizeVisual(version, input) {
     c2: color(src.c2, '#00d9f5'),
     c3: color(src.c3, '#ff7a26'),
     bg: color(src.bg, '#080a0b'),
-    texts: DEFAULT_TEXTS.map((fallback, index) => textPair(textsIn[index], fallback)),
+    texts: normalizeTexts(Array.isArray(src.texts) ? src.texts : undefined),
     tiktok: src.tiktok == null ? '@kipzone.ro' : clip(src.tiktok, 32),
     discord: src.discord == null ? 'KIP Gaming' : clip(src.discord, 32),
     kick: clip(src.kick, 32),
     youtube: clip(src.youtube, 32),
-    sponsors: flag(src.sponsors, true),
     glint: flag(src.glint, true),
     motion: flag(src.motion, true),
     pulse: flag(src.pulse, true)
@@ -160,12 +172,22 @@ function yesNo(value) {
   return value ? 'Da' : 'Nu';
 }
 
+export function themeLabel(visual) {
+  const clean = normalizeVisual(2, visual);
+  const preset = V2_PRESETS.find((item) => item.c1 === clean.c1 && item.c2 === clean.c2 && item.c3 === clean.c3 && item.bg === clean.bg);
+  return preset ? preset.label : 'Personalizat';
+}
+
+export function textCount(visual) {
+  return normalizeVisual(2, visual).texts.map((item) => item.trim()).filter(Boolean).length;
+}
+
 export function summaryRows(version, visual, contact) {
   const picture = version && typeof version === 'object' ? version : visual;
   const whoIn = version && typeof version === 'object' ? visual : contact;
   const clean = normalizeVisual(2, picture);
   const who = normalizeContact(whoIn);
-  const texts = clean.texts.filter((item) => item.label || item.handle).map((item) => [item.label, item.handle].filter(Boolean).join(' · '));
+  const texts = clean.texts.map((item) => item.trim()).filter(Boolean);
   const socials = [clean.tiktok && `TikTok ${clean.tiktok}`, clean.discord && `Discord ${clean.discord}`, clean.kick && `Kick ${clean.kick}`, clean.youtube && `YouTube ${clean.youtube}`].filter(Boolean);
   return [
     ['Versiune', 'V2 · Overlay live'],
@@ -183,7 +205,6 @@ export function summaryRows(version, visual, contact) {
     ['Fundal', clean.bg],
     ['Texte în bară', texts.join(' | ') || '—'],
     ['Rețele', socials.join(', ') || '—'],
-    ['Reclame YST și TikStage', yesNo(clean.sponsors)],
     ['Linii animate', yesNo(clean.glint)],
     ['Animație texte', yesNo(clean.motion)],
     ['Puls LIVE', yesNo(clean.pulse)],

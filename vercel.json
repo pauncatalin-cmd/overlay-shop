@@ -3,6 +3,9 @@
   "functions": {
     "api/studio.js": {
       "includeFiles": "{v2,studio,lib,assets}/**"
+    },
+    "api/orders.js": {
+      "includeFiles": "{studio,lib}/**"
     }
   }
 }

@@ -2,6 +2,9 @@ import { createServer } from 'node:http';
 import { readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { handle } from '../lib/studio-handler.js';
+import { handleOrders } from '../lib/orders-handler.js';
+
+if (!process.env.UPSTASH_REDIS_REST_URL) process.env.KIP_ORDER_STORE = process.env.KIP_ORDER_STORE || 'memory';
 
 const root = join(import.meta.dirname, '..');
 const port = Number(process.env.PORT || 8787);
@@ -37,6 +40,25 @@ const server = createServer(async (req, res) => {
       body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body
     });
     const response = await handle(request);
+    res.statusCode = response.status;
+    response.headers.forEach((value, key) => res.setHeader(key, value));
+    res.end(Buffer.from(await response.arrayBuffer()));
+    return;
+  }
+  if (url.pathname === '/api/orders') {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const body = Buffer.concat(chunks);
+    const request = new Request(`http://127.0.0.1:${port}/api/orders?${url.searchParams}`, {
+      method: req.method,
+      headers: {
+        'content-type': req.headers['content-type'] || '',
+        origin: req.headers.origin || '',
+        'x-forwarded-for': req.headers['x-forwarded-for'] || ''
+      },
+      body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body
+    });
+    const response = await handleOrders(request);
     res.statusCode = response.status;
     response.headers.forEach((value, key) => res.setHeader(key, value));
     res.end(Buffer.from(await response.arrayBuffer()));

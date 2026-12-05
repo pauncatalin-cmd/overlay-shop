@@ -15,10 +15,12 @@ test('codul păstrează diacriticele și varianta de pe live', () => {
   const back = decodeOrder(`Salut!\n${code}\npe curând`);
   assert.equal(back.version, 2);
   assert.equal(back.visual.brand, 'Cătălin');
-  assert.equal(back.visual.texts[0].label, 'MULȚUMESC');
+  assert.deepEqual(back.visual.texts.slice(0, 2), ['MULȚUMESC', 'LIVE']);
+  assert.equal(back.visual.sponsors, undefined);
   assert.equal(back.contact.customerName, 'Ana Pop');
   assert.equal(summaryRows(2, back.visual, back.contact)[1][1], 'Ana Pop');
   assert.equal(normalizeVisual(2, {}).brand, 'KIPZONE');
+  assert.equal(normalizeVisual(2, {}).texts[1], 'LINK ÎN BIO');
   assert.equal(normalizeVisual(1, {}).brand, 'KIPZONE');
   assert.equal(normalizeVisual(1, { c1: 'red' }).c1, '#ffd34f');
   assert.equal(decodeOrder('KIP1.aaaaaaaa'), null);
@@ -49,7 +51,7 @@ test('linkul semnat nu conține watermark-ul public', async () => {
   assert.match(html, /Cătălin/);
   assert.match(html, /data-public-preview="0"/);
   assert.match(html, /live\.css/);
-  assert.doesNotMatch(html, /updateOverlayPreview|v1\/overlay/);
+  assert.doesNotMatch(html, /updateOverlayPreview|v1\/overlay|TIKSTAGE|Reclame YST/);
   assert.doesNotMatch(html, /class="wm"|<span>WATERMARK<\/span>/);
   assert.doesNotMatch(html, /Ana Pop|secret-note/);
   const url = new URL(signed.url);
