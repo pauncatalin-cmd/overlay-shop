@@ -15,12 +15,15 @@ test('codul păstrează diacriticele și varianta de pe live', () => {
   const back = decodeOrder(`Salut!\n${code}\npe curând`);
   assert.equal(back.version, 2);
   assert.equal(back.visual.brand, 'Cătălin');
-  assert.equal(back.visual.texts[0].label, 'MULȚUMESC');
+  assert.deepEqual(back.visual.texts.slice(0, 2), ['MULȚUMESC', 'LIVE']);
+  assert.equal(back.visual.sponsors, undefined);
   assert.equal(back.contact.customerName, 'Ana Pop');
   assert.equal(summaryRows(2, back.visual, back.contact)[1][1], 'Ana Pop');
   assert.equal(normalizeVisual(2, {}).brand, 'KIPZONE');
-  assert.equal(normalizeVisual(1, {}).brand, 'KIP');
+  assert.equal(normalizeVisual(2, {}).texts[1], 'LINK ÎN BIO');
+  assert.equal(normalizeVisual(1, {}).brand, 'KIPZONE');
   assert.equal(normalizeVisual(1, { c1: 'red' }).c1, '#ffd34f');
+  assert.equal(decodeOrder('KIP1.aaaaaaaa'), null);
 });
 
 test('parola greșită nu emite link', async () => {
@@ -47,20 +50,21 @@ test('linkul semnat nu conține watermark-ul public', async () => {
   assert.equal(page.status, 200);
   assert.match(html, /Cătălin/);
   assert.match(html, /data-public-preview="0"/);
-  assert.match(html, /updateOverlayPreview/);
+  assert.match(html, /live\.css/);
+  assert.doesNotMatch(html, /updateOverlayPreview|v1\/overlay|TIKSTAGE|Reclame YST/);
   assert.doesNotMatch(html, /class="wm"|<span>WATERMARK<\/span>/);
   assert.doesNotMatch(html, /Ana Pop|secret-note/);
   const url = new URL(signed.url);
+  assert.equal(url.searchParams.get('v'), '2');
   url.searchParams.set('s', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
   assert.equal((await handle(new Request(url))).status, 403);
   assert.equal(verifyVisual('test-signing-secret-value', '1', url.searchParams.get('p'), url.searchParams.get('s')), null);
+  assert.equal(verifyVisual('test-signing-secret-value', '2', url.searchParams.get('p'), url.searchParams.get('s')), null);
 });
 
 test('preview-urile publice au emblema și WATERMARK', () => {
-  for (const file of ['v1/overlay.html', 'v2/overlay.html']) {
-    const source = readFileSync(file, 'utf8');
-    assert.match(source, /data-public-preview="1"/);
-    assert.match(source, /kip-emblem\.png/);
-    assert.match(source, /WATERMARK/);
-  }
+  const source = readFileSync('v2/overlay.html', 'utf8');
+  assert.match(source, /data-public-preview="1"/);
+  assert.match(source, /kip-emblem\.png/);
+  assert.match(source, /WATERMARK/);
 });

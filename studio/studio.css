@@ -1,5 +1,3 @@
-#studio .version-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 18px}
-#studio .version-switch button{min-height:44px}
 #studio .step-kicker{margin:0 0 10px}
 #studio .progress{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 18px}
 #studio .progress button{min-height:28px!important;height:28px;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;position:relative;cursor:pointer}
@@ -18,18 +16,18 @@
 #studio .order-code{display:block;margin-top:8px;padding:10px;background:#080c0d;border:1px solid #ffffff20;color:#ffd34f;font:12px/1.45 ui-monospace,monospace;word-break:break-all}
 #studio .field-error{margin:4px 0 0;color:#ffb4a8;font-size:12px}
 #studio .phone-shell{margin-left:auto;margin-right:auto}
-#studio .preview-fab,#studio .sheet-backdrop{display:none}
-#studio .sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:25}
-#studio .preview-fab[hidden]{display:none!important}
+#studio .text-list{display:grid;gap:10px}
+#studio .text-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+#studio .text-row .btn{min-height:46px}
 #studio .field,#studio .grid2{min-width:0}
 #studio input,#studio select,#studio textarea{max-width:100%}
 @media(max-width:760px){
   #studio .presets,#studio .grid2{grid-template-columns:1fr}
-  #studio .preview-wrap{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:100%;overflow:auto;transform:translateY(105%);background:#101415;margin:0}
-  #studio .preview-wrap.is-open{top:0;height:100%;transform:none;padding-bottom:78px}
-  #studio .preview-fab{display:flex;position:fixed;left:16px;right:16px;bottom:14px;z-index:35;width:auto;justify-content:center}
-  #studio .sheet-backdrop:not([hidden]){display:block}
-  #studio.page-pad{padding-bottom:84px}
+  #studio .layout{display:flex;flex-direction:column;align-items:stretch}
+  #studio .layout>.panel{width:100%;min-width:0}
+  #studio .preview-wrap{order:-1;position:sticky;top:0;z-index:20;transform:none;margin:0 0 12px;background:#101415}
+  #studio .preview-heading,#studio .preview-wrap>h2,#studio .preview-wrap>.panel-note,#studio .price-box{display:none}
+  #studio .phone-shell{display:block;width:min(148px,40vw);max-width:none;margin:0 auto}
 }
 @media(min-width:761px){
   #studio .preview-wrap{position:sticky;top:22px}

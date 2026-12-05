@@ -22,13 +22,14 @@ function srcFor(icon) {
 
 function defaultItems() {
   return [
-    { thanks: true, label: 'LIVE PE TOATE PLATFORMELE', handle: 'LINK ÎN BIO' },
+    { thanks: true, label: '', handle: 'LIVE PE TOATE PLATFORMELE' },
     { icon: 'tiktok', account: true, label: '', handle: '@kipzone.ro' },
     { icon: 'discord', account: true, label: '', handle: 'KIP Gaming' },
-    { thanks: true, label: 'HAI ÎN COMUNITATE!', handle: 'POATE NU DAI FOLLOW 😄' },
-    { thanks: true, label: 'ENERGIA LIVE-ULUI EȘTI TU', handle: 'MULȚUMESC PENTRU APRECIERI!' },
-    { icon: 'yst', sponsor: true, label: 'YST · MODURI DE GRAFICĂ GTA', handle: 'Cod KIP · 10% reducere' },
-    { icon: 'tikstage', sponsor: true, label: 'TIKSTAGE · INSTRUMENTE PENTRU LIVE', handle: 'Cod KIP20 · 20% reducere' }
+    { thanks: true, label: '', handle: 'LINK ÎN BIO' },
+    { thanks: true, label: '', handle: 'HAI ÎN COMUNITATE!' },
+    { thanks: true, label: '', handle: 'POATE NU DAI FOLLOW 😄' },
+    { thanks: true, label: '', handle: 'ENERGIA LIVE-ULUI EȘTI TU' },
+    { thanks: true, label: '', handle: 'MULȚUMESC PENTRU APRECIERI!' }
   ];
 }
 
@@ -38,21 +39,23 @@ function atHandle(value) {
   return text.startsWith('@') ? text : `@${text}`;
 }
 
+function lineOf(item) {
+  if (typeof item === 'string') return item.trim();
+  if (item && typeof item === 'object') return String(item.handle || item.label || '').trim();
+  return '';
+}
+
 function itemsFrom(settings) {
-  const thanks = settings.texts
-    .filter((item) => item.label || item.handle)
-    .map((item) => ({ thanks: true, label: item.label, handle: item.handle }));
+  const thanks = (settings.texts || [])
+    .map(lineOf)
+    .filter(Boolean)
+    .map((text) => ({ thanks: true, label: '', handle: text }));
   const accounts = [];
   if (settings.tiktok) accounts.push({ icon: 'tiktok', account: true, label: '', handle: atHandle(settings.tiktok) });
   if (settings.discord) accounts.push({ icon: 'discord', account: true, label: '', handle: settings.discord });
   if (settings.kick) accounts.push({ icon: 'kick', account: true, label: '', handle: atHandle(settings.kick) });
   if (settings.youtube) accounts.push({ icon: 'youtube', account: true, label: '', handle: atHandle(settings.youtube) });
-  const community = [...thanks.slice(0, 1), ...accounts, ...thanks.slice(1)];
-  const sponsors = settings.sponsors ? [
-    { icon: 'yst', sponsor: true, label: 'YST · MODURI DE GRAFICĂ GTA', handle: 'Cod KIP · 10% reducere' },
-    { icon: 'tikstage', sponsor: true, label: 'TIKSTAGE · INSTRUMENTE PENTRU LIVE', handle: 'Cod KIP20 · 20% reducere' }
-  ] : [];
-  const items = [...community, ...sponsors];
+  const items = [...thanks.slice(0, 1), ...accounts, ...thanks.slice(1)];
   return items.length ? items : defaultItems().slice(0, 1);
 }
 
@@ -117,18 +120,12 @@ function renderPromo() {
 
 function startRotation() {
   clearInterval(timer);
-  const community = items.map((item, itemIndex) => item.sponsor ? -1 : itemIndex).filter((itemIndex) => itemIndex >= 0);
-  const tikstage = items.findIndex((item) => item.icon === 'tikstage');
-  const yst = items.findIndex((item) => item.icon === 'yst');
   const started = performance.now();
   let last = index;
   renderPromo();
-  if (community.length < 2 && tikstage < 0 && yst < 0) return;
+  if (items.length < 2) return;
   timer = setInterval(() => {
-    const elapsed = performance.now() - started;
-    const phase = elapsed % 120000;
-    const fallback = community.length ? community[Math.floor(elapsed / 4500) % community.length] : 0;
-    const next = phase < 10000 && tikstage >= 0 ? tikstage : phase >= 60000 && phase < 70000 && yst >= 0 ? yst : fallback;
+    const next = Math.floor((performance.now() - started) / 4500) % items.length;
     if (next === last) return;
     last = next;
     promo.classList.remove('entering');
@@ -146,7 +143,7 @@ function boot(raw) {
   const built = itemsFrom(settings);
   const exact = sameItems(built, defaultItems());
   items = exact ? defaultItems() : built;
-  for (const name of ['tiktok', 'discord', 'yst', 'tikstage', 'kick', 'youtube']) preload(name);
+  for (const name of ['tiktok', 'discord', 'kick', 'youtube']) preload(name);
   index = 0;
   startRotation();
 }
