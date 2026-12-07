@@ -19,11 +19,13 @@ import {
   summaryRows,
   textCount,
   themeLabel
-} from './schema.js';
+} from './schema.js?v=20261207-layout';
 import { API_ORIGIN } from './public-config.js';
 
 const STEPS = ['Stil', 'Culori', 'Texte', 'Zonă', 'Efecte', 'Contact și comandă'];
-const STORAGE_KEY = 'kip-studio-v2';
+const STORAGE_VERSION = 3;
+const STORAGE_KEY = 'kip-studio-v3';
+const LEGACY_KEYS = ['kip-studio-v2'];
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -45,17 +47,31 @@ const state = { visual: defaultVisual(2), contact: defaultContact(), step: 0 };
 let showErrors = false;
 let replayIntro = false;
 
+function applySaved(saved) {
+  state.visual = normalizeVisual(2, saved.visual);
+  state.contact = normalizeContact(saved.contact);
+  const step = Number(saved.step);
+  if (Number.isFinite(step)) state.step = Math.min(STEPS.length - 1, Math.max(0, step));
+}
+
 function load() {
   state.visual = defaultVisual(2);
   state.contact = defaultContact();
   state.step = 0;
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-    if (saved && typeof saved === 'object') {
-      state.visual = normalizeVisual(2, saved.visual);
-      state.contact = normalizeContact(saved.contact);
-      const step = Number(saved.step);
-      if (Number.isFinite(step)) state.step = Math.min(STEPS.length - 1, Math.max(0, step));
+    const current = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (current && current.version === STORAGE_VERSION && current.visual) {
+      applySaved(current);
+    } else {
+      for (const key of LEGACY_KEYS) {
+        const legacy = JSON.parse(localStorage.getItem(key) || 'null');
+        localStorage.removeItem(key);
+        if (legacy && typeof legacy === 'object' && legacy.visual) {
+          applySaved(legacy);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, visual: state.visual, contact: state.contact, step: state.step }));
+          break;
+        }
+      }
     }
   } catch { /* valorile implicite rămân */ }
   const params = new URLSearchParams(location.search);
@@ -84,7 +100,7 @@ let focusText = -1;
 
 function persist() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ visual: state.visual, contact: state.contact, step: state.step }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, visual: state.visual, contact: state.contact, step: state.step }));
   } catch { /* privat sau plin */ }
 }
 function visualNow() {
@@ -362,7 +378,10 @@ studio.addEventListener('click', async (event) => {
     state.contact = defaultContact();
     state.step = 0;
     showErrors = false;
-    try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignoră */ }
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      for (const key of LEGACY_KEYS) localStorage.removeItem(key);
+    } catch { /* ignoră */ }
     const clean = new URL(location.href);
     clean.searchParams.delete('d');
     history.replaceState(null, '', clean.pathname + clean.search + clean.hash);
@@ -435,5 +454,5 @@ window.addEventListener('message', (event) => {
     notice.textContent = 'PNG-ul preview-ului s-a descărcat.';
   }
 });
-frame.src = 'v2/overlay.html';
+frame.src = 'v2/overlay.html?v=20261207-layout';
 renderStep();

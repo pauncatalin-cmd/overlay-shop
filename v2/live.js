@@ -1,4 +1,4 @@
-import { fontById, normalizeVisual } from '../studio/schema.js';
+import { fontById, normalizeVisual } from '../studio/schema.js?v=20261207-layout';
 
 const scene = document.getElementById('scene');
 const promo = document.querySelector('.promo');
