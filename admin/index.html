@@ -21,6 +21,8 @@
 .order-code{display:block;margin-top:8px;padding:10px;background:#080c0d;border:1px solid #ffffff20;color:#ffd34f;font:12px/1.45 ui-monospace,monospace;word-break:break-all}
 .order-code a{color:inherit}
 .admin-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.8fr);gap:18px}
+.client-link{margin:0 0 18px}
+.client-phone{width:min(100%,220px);margin:12px 0 0}
 @media(max-width:800px){.admin-layout{grid-template-columns:1fr}}
 </style>
 </head>
@@ -37,6 +39,35 @@
     <a href="../" class="back">← Studio</a>
   </header>
 
+  <section class="panel client-link" id="client-box">
+    <h2>Lipește linkul clientului</h2>
+    <p class="panel-note">Lipește linkul de design (<code>?c=</code>) sau doar valoarea <code>c</code>. Poți adăuga un logo, apoi generezi linkul curat de Browser Source pentru OBS sau TikTok LIVE Studio. Aceeași parolă încarcă și lista de comenzi. Funcționează și fără Upstash.</p>
+    <div class="field">
+      <label for="password">Parolă</label>
+      <input id="password" type="password" autocomplete="current-password">
+    </div>
+    <div class="field">
+      <label for="client-link">Link sau cod</label>
+      <input id="client-link" type="text" autocomplete="off" spellcheck="false" placeholder="https://pauncatalin-cmd.github.io/overlay-shop/?c=…">
+    </div>
+    <div class="field">
+      <label for="client-logo">Logo (opțional)</label>
+      <input id="client-logo" type="file" accept="image/png,image/jpeg,image/webp">
+    </div>
+    <p class="panel-note" id="client-logo-note" hidden></p>
+    <div class="actions">
+      <button type="button" class="btn primary" id="client-make">Generează link curat</button>
+      <button type="button" class="btn ghost" id="client-copy" hidden>Copiază linkul</button>
+    </div>
+    <p class="notice" id="client-notice"></p>
+    <p class="order-code" id="client-url" hidden></p>
+    <div class="phone-shell client-phone" id="client-phone" hidden>
+      <div class="preview">
+        <iframe id="client-frame" title="Previzualizare design" hidden></iframe>
+      </div>
+    </div>
+  </section>
+
   <section class="hero">
     <p class="eyebrow">KIP / ADMIN</p>
     <h1>COMENZILE.</h1>
@@ -46,10 +77,7 @@
   <main class="admin-layout">
     <section class="panel">
       <h2>Lista.</h2>
-      <div class="field">
-        <label for="password">Parolă</label>
-        <input id="password" type="password" autocomplete="current-password">
-      </div>
+      <p class="panel-note">Parola este în caseta de sus.</p>
       <div class="actions">
         <button type="button" class="btn primary" id="load">Încarcă comenzile</button>
       </div>
@@ -99,10 +127,16 @@
   </main>
 </div>
 <script type="module">
+import { decodeClientDesign, visualForCleanLink, encodeOrder } from '../studio/schema.js';
+
 const $ = (id) => document.getElementById(id);
 const STATUS = [['nou', 'nou'], ['platit', 'plătit'], ['livrat', 'livrat']];
 let orders = [];
 let selected = '';
+let clientShown = null;
+let logoDataUrl = '';
+let decodeTimer = 0;
+let decodeSeq = 0;
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -124,6 +158,107 @@ async function post(route, body) {
 }
 function current() {
   return orders.find((order) => order.id === selected) || null;
+}
+function logoNote(text) {
+  const node = $('client-logo-note');
+  node.textContent = text;
+  node.hidden = !text;
+}
+function signEndpoint() {
+  const url = new URL('../api/studio', location.href);
+  url.searchParams.set('route', 'sign');
+  return url;
+}
+async function compressLogoForLink(file, visual) {
+  const named = /\.(png|jpe?g|webp)$/i.test(file?.name || '');
+  if (!file || (!/^image\/(png|jpeg|webp)$/.test(file.type) && !named)) throw new Error('type');
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error('decode');
+  }
+  const paint = (edge, quality) => {
+    const scale = Math.min(1, edge / bitmap.width, edge / bitmap.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', quality);
+  };
+  let last = '';
+  for (const edge of [480, 320, 220, 140, 96]) {
+    for (const quality of [0.72, 0.56, 0.42]) {
+      last = paint(edge, quality);
+      if (visualForCleanLink(visual, last).logo.dataUrl) return last;
+    }
+  }
+  return last;
+}
+function showClientPreview(visual, cleanUrl) {
+  const frame = $('client-frame');
+  $('client-phone').hidden = false;
+  frame.hidden = false;
+  clientShown = cleanUrl ? null : visual;
+  if (cleanUrl) {
+    frame.onload = null;
+    frame.src = cleanUrl;
+    return;
+  }
+  const next = new URL('../v2/overlay.html', location.href).href;
+  frame.onload = () => {
+    frame.contentWindow?.postMessage({ type: 'kip-preview', version: 2, visual }, location.origin);
+  };
+  if (frame.src !== next) frame.src = next;
+  else frame.contentWindow?.postMessage({ type: 'kip-preview', version: 2, visual }, location.origin);
+}
+async function refreshClient(seq) {
+  const visual = await decodeClientDesign($('client-link').value);
+  if (seq !== decodeSeq) return null;
+  $('client-copy').hidden = true;
+  $('client-url').hidden = true;
+  $('client-copy').dataset.url = '';
+  if (!visual) {
+    clientShown = null;
+    logoDataUrl = '';
+    $('client-phone').hidden = true;
+    $('client-frame').hidden = true;
+    logoNote('');
+    $('client-notice').textContent = $('client-link').value.trim()
+      ? 'Nu am putut citi linkul. Lipește adresa cu ?c= sau doar valoarea c.'
+      : '';
+    return null;
+  }
+  const file = $('client-logo').files?.[0];
+  if (!file) {
+    logoDataUrl = '';
+    logoNote(visual.logo?.pending
+      ? 'Designul așteaptă un logo. Poți încărca un PNG, JPEG sau WebP.'
+      : '');
+  } else {
+    try {
+      const dataUrl = await compressLogoForLink(file, visual);
+      if (seq !== decodeSeq) return null;
+      const packed = visualForCleanLink(visual, dataUrl);
+      if (packed.logo.dataUrl) {
+        logoDataUrl = packed.logo.dataUrl;
+        logoNote('Logo-ul va fi inclus în linkul curat.');
+      } else {
+        logoDataUrl = '';
+        logoNote('Logo-ul nu încape în linkul curat. Linkul va fi generat fără imagine.');
+      }
+    } catch (error) {
+      if (seq !== decodeSeq) return null;
+      logoDataUrl = '';
+      logoNote(error?.message === 'decode'
+        ? 'Nu am putut citi imaginea. Încearcă un alt PNG sau JPEG.'
+        : 'Folosește o imagine PNG, JPEG sau WebP.');
+    }
+  }
+  const shown = visualForCleanLink(visual, logoDataUrl);
+  showClientPreview(shown);
+  $('client-notice').textContent = `${shown.brand}${shown.suffix} · previzualizarea are watermark până generezi linkul curat.`;
+  return shown;
 }
 function showPreview(order, cleanUrl) {
   const frame = $('frame');
@@ -165,6 +300,67 @@ function renderList() {
   }).join('');
   renderSelected();
 }
+
+$('client-link').addEventListener('input', () => {
+  const seq = ++decodeSeq;
+  clearTimeout(decodeTimer);
+  decodeTimer = setTimeout(() => {
+    refreshClient(seq).catch((error) => {
+      $('client-notice').textContent = error.message || 'Nu am putut citi linkul.';
+    });
+  }, 200);
+});
+$('client-logo').addEventListener('change', () => {
+  const seq = ++decodeSeq;
+  refreshClient(seq).catch((error) => {
+    $('client-notice').textContent = error.message || 'Nu am putut citi logo-ul.';
+  });
+});
+$('client-make').addEventListener('click', async () => {
+  const seq = ++decodeSeq;
+  let shown;
+  try {
+    shown = await refreshClient(seq);
+  } catch (error) {
+    $('client-notice').textContent = error.message || 'Nu am putut citi linkul.';
+    return;
+  }
+  if (!shown) return;
+  if (!$('password').value) {
+    $('client-notice').textContent = 'Scrie parola, apoi generează din nou.';
+    return;
+  }
+  $('client-notice').textContent = 'Se generează linkul…';
+  const dropped = Boolean($('client-logo').files?.[0]) && !shown.logo.dataUrl;
+  try {
+    const response = await fetch(signEndpoint(), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: $('password').value, order: encodeOrder(2, shown, {}) })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Nu am putut continua.');
+    $('client-url').hidden = false;
+    $('client-url').innerHTML = `<a href="${esc(data.url)}">${esc(data.url)}</a>`;
+    $('client-copy').hidden = false;
+    $('client-copy').dataset.url = data.url;
+    showClientPreview(shown, data.url);
+    const logoNote = dropped
+      ? ' Logo-ul nu încape în linkul curat, așa că nu este inclus.'
+      : (shown.logo.dataUrl ? ' Logo-ul este inclus în link.' : '');
+    $('client-notice').textContent = `Linkul curat este gata.${logoNote}`;
+  } catch (error) {
+    $('client-notice').textContent = error.message;
+  }
+});
+$('client-copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('client-copy').dataset.url || '');
+    $('client-notice').textContent = 'Linkul a fost copiat.';
+  } catch {
+    $('client-notice').textContent = 'Selectează linkul și copiază-l manual.';
+  }
+});
 
 $('load').addEventListener('click', async () => {
   $('notice').textContent = 'Se încarcă…';
@@ -258,8 +454,13 @@ $('copy').addEventListener('click', async () => {
 
 window.addEventListener('message', (event) => {
   if (event.origin !== location.origin || event.data?.type !== 'kip-preview-ready') return;
+  if (event.source === $('client-frame').contentWindow && clientShown) {
+    event.source.postMessage({ type: 'kip-preview', version: 2, visual: clientShown }, location.origin);
+    return;
+  }
   const order = current();
   if (!order || $('frame').src.includes('route=overlay')) return;
+  if (event.source !== $('frame').contentWindow) return;
   $('frame').contentWindow?.postMessage({ type: 'kip-preview', version: 2, visual: order.visual }, location.origin);
 });
 </script>

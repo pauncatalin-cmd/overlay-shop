@@ -270,6 +270,45 @@ export function decodeDesign(text) {
   }
 }
 
+export function clientDesignToken(text) {
+  const raw = String(text ?? '').trim();
+  if (!raw) return null;
+  const urlMatch = raw.match(/https?:\/\/[^\s]+/i);
+  if (urlMatch) {
+    let url;
+    try {
+      url = new URL(urlMatch[0].replace(/[),.;]+$/g, ''));
+    } catch {
+      return null;
+    }
+    const kind = url.searchParams.has('c') ? 'c' : (url.searchParams.has('d') ? 'd' : '');
+    if (!kind) return null;
+    const value = url.searchParams.get(kind) || '';
+    if (!value || value.length > 8000) return null;
+    return { kind, value };
+  }
+  const value = raw.replace(/\s+/g, '');
+  if (!value || value.length > 8000) return null;
+  return { kind: 'c', value };
+}
+
+export async function decodeClientDesign(text) {
+  const token = clientDesignToken(text);
+  if (!token) return null;
+  if (token.kind === 'd') return decodeDesign(token.value);
+  return decodeCompact(token.value);
+}
+
+export function visualForCleanLink(visual, logoDataUrl) {
+  const base = normalizeVisual(2, visual);
+  const dataUrl = String(logoDataUrl || '').replace(/\s+/g, '');
+  if (!dataUrl) return linkVisual(base);
+  return linkVisual({
+    ...base,
+    logo: { ...base.logo, dataUrl, pending: false }
+  });
+}
+
 export const PUBLIC_STUDIO = 'https://pauncatalin-cmd.github.io/overlay-shop/';
 
 const SHORT_FIELDS = [

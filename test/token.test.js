@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { V2_PRESETS, compactDesignUrl, decodeCompact, decodeDesign, decodeOrder, designCode, encodeCompact, encodeDesign, encodeOrder, normalizeVisual, priceLabel, publicStudioUrl, summaryRows } from '../studio/schema.js';
+import { V2_PRESETS, clientDesignToken, compactDesignUrl, decodeClientDesign, decodeCompact, decodeDesign, decodeOrder, designCode, encodeCompact, encodeDesign, encodeOrder, normalizeVisual, priceLabel, publicStudioUrl, summaryRows, visualForCleanLink } from '../studio/schema.js';
 
 process.env.OVERLAY_SIGNING_SECRET = 'test-signing-secret-value';
 process.env.ADMIN_PASSWORD = 'test-admin-password';
@@ -141,4 +141,74 @@ test('preview-urile publice au emblema și WATERMARK', () => {
   assert.match(source, /data-public-preview="1"/);
   assert.match(source, /kip-emblem\.png/);
   assert.match(source, /WATERMARK/);
+});
+
+test('linkul ?c= sau doar codul se citește cu decodorul din studio și se semnează fără Upstash', async () => {
+  const { storeKind } = await import('../lib/order-store.js');
+  assert.equal(storeKind(), 'off');
+  const visual = normalizeVisual(2, { brand: 'NOVA', texts: ['SALUT'], webcam: false, font: 'teko' });
+  const pageUrl = await compactDesignUrl(visual, 'https://raw.githack.com/pauncatalin-cmd/overlay-shop/main/');
+  assert.equal(clientDesignToken('https://pauncatalin-cmd.github.io/overlay-shop/'), null);
+  assert.equal(clientDesignToken(''), null);
+  const fromUrl = await decodeClientDesign(`vezi ${pageUrl}`);
+  const bare = clientDesignToken(pageUrl);
+  assert.equal(bare.kind, 'c');
+  const fromBare = await decodeClientDesign(bare.value);
+  assert.equal(fromUrl.brand, 'NOVA');
+  assert.equal(fromBare.brand, 'NOVA');
+  assert.equal(fromBare.webcam, false);
+  assert.equal(fromBare.font, 'teko');
+  assert.equal(await decodeClientDesign('@@@'), null);
+  const legacy = encodeDesign(visual);
+  const fromOld = await decodeClientDesign(`https://pauncatalin-cmd.github.io/overlay-shop/?d=${legacy}`);
+  assert.equal(fromOld.brand, 'NOVA');
+
+  const logo = `data:image/png;base64,${'a'.repeat(80)}`;
+  const withLogo = visualForCleanLink(fromBare, logo);
+  assert.equal(withLogo.logo.dataUrl, logo);
+  assert.equal(withLogo.logo.pending, false);
+  const huge = visualForCleanLink(fromBare, `data:image/png;base64,${'A'.repeat(20000)}`);
+  assert.equal(huge.logo.dataUrl, '');
+  assert.equal(huge.logo.pending, true);
+
+  const response = await handle(new Request('http://overlay.test/api/studio?route=sign', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: 'test-admin-password', order: encodeOrder(2, withLogo, {}) })
+  }));
+  assert.equal(response.status, 200);
+  const signed = await response.json();
+  assert.match(signed.url, /route=overlay/);
+  const page = await handle(new Request(signed.url));
+  const html = await page.text();
+  assert.equal(page.status, 200);
+  assert.match(html, /NOVA/);
+  assert.match(html, /data:image\/png;base64,a{80}/);
+  assert.doesNotMatch(html, /class="wm"|<span>WATERMARK<\/span>/);
+});
+
+test('pagina /admin/ are caseta de link și README-ul spune cum se publică', () => {
+  const admin = readFileSync('admin/index.html', 'utf8');
+  assert.match(admin, /<h2>Lipește linkul clientului<\/h2>/);
+  assert.match(admin, /id="client-make"/);
+  assert.match(admin, /Generează link curat/);
+  assert.match(admin, /Logo \(opțional\)/);
+  assert.match(admin, /id="client-copy"/);
+  assert.match(admin, /Copiază linkul/);
+  assert.match(admin, /decodeClientDesign/);
+  assert.match(admin, /visualForCleanLink/);
+  assert.match(admin, /encodeOrder/);
+  assert.match(admin, /api\/studio/);
+  assert.match(admin, /Nu am putut citi linkul\. Lipește adresa cu \?c= sau doar valoarea c\./);
+  assert.match(admin, /Logo-ul nu încape în linkul curat/);
+  const readme = readFileSync('README.md', 'utf8');
+  assert.match(readme, /\/admin\//);
+  assert.match(readme, /OVERLAY_SIGNING_SECRET/);
+  assert.match(readme, /ADMIN_PASSWORD/);
+  assert.match(readme, /OVERLAY_PUBLIC_ORIGIN/);
+  assert.match(readme, /UPSTASH_REDIS_REST_URL/);
+  assert.match(readme, /UPSTASH_REDIS_REST_TOKEN/);
+  assert.match(readme, /Other/);
+  assert.doesNotMatch(readme, /OVERLAY_SIGNING_SECRET\s*[:=]\s*\S+/);
+  assert.doesNotMatch(admin, /OVERLAY_SIGNING_SECRET\s*[:=]\s*['"][^'"]+['"]/);
 });
