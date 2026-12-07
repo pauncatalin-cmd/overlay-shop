@@ -1,3 +1,5 @@
+import { compressRaw, decompressRaw } from './deflate.js';
+
 const LINE_MAX = 64;
 const NOTE_MAX = 400;
 
@@ -266,6 +268,183 @@ export function decodeDesign(text) {
   } catch {
     return null;
   }
+}
+
+export const PUBLIC_STUDIO = 'https://pauncatalin-cmd.github.io/overlay-shop/';
+
+const SHORT_FIELDS = [
+  ['brand', 'b'],
+  ['suffix', 's'],
+  ['tagline', 't'],
+  ['site', 'u'],
+  ['c1', '1'],
+  ['c2', '2'],
+  ['c3', '3'],
+  ['bg', 'g'],
+  ['texts', 'x'],
+  ['tiktok', 'tk'],
+  ['instagram', 'ig'],
+  ['discord', 'dc'],
+  ['kick', 'k'],
+  ['youtube', 'y'],
+  ['glint', 'gl'],
+  ['motion', 'mo'],
+  ['pulse', 'pu'],
+  ['font', 'f'],
+  ['webcam', 'w'],
+  ['textMode', 'm'],
+  ['intro', 'i']
+];
+
+const MODE_SHORT = { scroll: 's', fixed: 'f' };
+const MODE_LONG = { s: 'scroll', f: 'fixed', rotate: 'rotate' };
+
+function sameValue(left, right) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+function bit(value) {
+  return value ? 1 : 0;
+}
+
+export function publicStudioUrl(href) {
+  try {
+    const url = new URL(href);
+    if (url.hostname === 'pauncatalin-cmd.github.io') {
+      url.search = '';
+      url.hash = '';
+      return url.href;
+    }
+  } catch { /* adresa publică */ }
+  return PUBLIC_STUDIO;
+}
+
+function designBase(visual) {
+  const preset = V2_PRESETS.find((item) => item.c1 === visual.c1 && item.c2 === visual.c2 && item.c3 === visual.c3 && item.bg === visual.bg);
+  const base = defaultVisual(2);
+  if (preset && preset.id !== 'live') {
+    base.c1 = preset.c1;
+    base.c2 = preset.c2;
+    base.c3 = preset.c3;
+    base.bg = preset.bg;
+  }
+  return { preset: preset && preset.id !== 'live' ? preset.id : '', base };
+}
+
+export function designDiff(visual) {
+  const clean = designVisual(visual);
+  const { preset, base } = designBase(clean);
+  const diff = {};
+  if (preset) diff.p = preset;
+  for (const [key, short] of SHORT_FIELDS) {
+    if (sameValue(clean[key], base[key])) continue;
+    if (key === 'glint' || key === 'motion' || key === 'pulse' || key === 'webcam' || key === 'intro') {
+      diff[short] = bit(clean[key]);
+    } else if (key === 'textMode') {
+      diff[short] = MODE_SHORT[clean[key]] || clean[key];
+    } else {
+      diff[short] = clean[key];
+    }
+  }
+  const logo = {};
+  if (clean.logo.opacity !== base.logo.opacity) logo.o = clean.logo.opacity;
+  if (clean.logo.size !== base.logo.size) logo.z = clean.logo.size;
+  if (clean.logo.x !== base.logo.x) logo.x = clean.logo.x;
+  if (clean.logo.y !== base.logo.y) logo.y = clean.logo.y;
+  if (clean.logo.pending) logo.p = 1;
+  if (Object.keys(logo).length) diff.l = logo;
+  return diff;
+}
+
+function expandDiff(diff) {
+  const visual = {};
+  if (diff && typeof diff.p === 'string') {
+    const preset = V2_PRESETS.find((item) => item.id === diff.p);
+    if (preset) {
+      visual.c1 = preset.c1;
+      visual.c2 = preset.c2;
+      visual.c3 = preset.c3;
+      visual.bg = preset.bg;
+    }
+  }
+  for (const [key, short] of SHORT_FIELDS) {
+    if (!diff || !Object.prototype.hasOwnProperty.call(diff, short)) continue;
+    const value = diff[short];
+    if (key === 'glint' || key === 'motion' || key === 'pulse' || key === 'webcam' || key === 'intro') {
+      visual[key] = value === 1 || value === true;
+    } else if (key === 'textMode') {
+      visual[key] = MODE_LONG[value] || value;
+    } else {
+      visual[key] = value;
+    }
+  }
+  if (diff && diff.l && typeof diff.l === 'object') {
+    visual.logo = {
+      opacity: diff.l.o,
+      size: diff.l.z,
+      x: diff.l.x,
+      y: diff.l.y,
+      pending: diff.l.p === 1 || diff.l.p === true
+    };
+  }
+  return normalizeVisual(2, visual);
+}
+
+function bytesToB64url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/g, '');
+}
+
+function b64urlToBytes(text) {
+  const pad = text.length % 4 === 0 ? '' : '='.repeat(4 - (text.length % 4));
+  const bin = atob(String(text).replaceAll('-', '+').replaceAll('_', '/') + pad);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+export async function encodeCompact(visual) {
+  const json = JSON.stringify(designDiff(visual));
+  const packed = await compressRaw(new TextEncoder().encode(json));
+  return bytesToB64url(packed);
+}
+
+export async function decodeCompact(text) {
+  const raw = String(text ?? '').trim();
+  if (!raw || raw.length > 8000) return null;
+  try {
+    const packed = b64urlToBytes(raw);
+    const json = new TextDecoder().decode(await decompressRaw(packed));
+    const diff = JSON.parse(json);
+    if (!diff || typeof diff !== 'object' || Array.isArray(diff)) return null;
+    return expandDiff(diff);
+  } catch {
+    return null;
+  }
+}
+
+export function designCode(visual) {
+  const basis = canonicalString(designVisual(visual));
+  let hash = 2166136261;
+  for (let i = 0; i < basis.length; i += 1) {
+    hash ^= basis.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let n = hash >>> 0;
+  let out = '';
+  for (let i = 0; i < 4; i += 1) {
+    out += alphabet[n % alphabet.length];
+    n = Math.floor(n / alphabet.length);
+  }
+  return `KZ-${out}`;
+}
+
+export async function compactDesignUrl(visual, pageHref) {
+  const page = new URL(publicStudioUrl(pageHref));
+  page.searchParams.set('c', await encodeCompact(visual));
+  return page.toString();
 }
 
 export function linkVisual(visual) {

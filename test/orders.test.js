@@ -150,9 +150,13 @@ test('pagina publică nu mai arată codul, reclamele sau rotația', () => {
   assert.doesNotMatch(studio, /Copiază mesajul|Rotește telefonul|Reclame YST|encodeOrder/);
   assert.doesNotMatch(live, /TIKSTAGE|YST · MODURI|sponsors/);
   const banner = readFileSync('promo/banner.html', 'utf8');
-  assert.match(banner, /Vrei overlay ca al meu\?/);
-  assert.match(banner, /Îți faci unul în 2 minute/);
+  assert.match(banner, /Îți faci overlay-ul tău în 2 minute/);
+  assert.match(banner, /cu generatorul de pe kipzone\.ro/);
+  assert.doesNotMatch(banner, /gratuit/);
   assert.match(banner, /1920×200/);
   assert.match(banner, /1080×300/);
   assert.match(banner, /layout=tall/);
+  assert.match(banner, /show=20/);
+  assert.match(banner, /every=300/);
+  assert.match(banner, /loop=0/);
 });

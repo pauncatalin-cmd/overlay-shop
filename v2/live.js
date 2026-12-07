@@ -1,4 +1,4 @@
-import { fontById, normalizeVisual } from '../studio/schema.js?v=20261207-layout';
+import { fontById, normalizeVisual } from '../studio/schema.js?v=20261207-zoom';
 
 const scene = document.getElementById('scene');
 const promo = document.querySelector('.promo');
@@ -14,12 +14,64 @@ const ACCOUNTS = ['tiktok', 'instagram', 'discord', 'kick', 'youtube'];
 const BAND_H = 88;
 const LINE_WITH_CAM = 585 + BAND_H + 618;
 
+let zoomMode = 'fit';
+let manualScale = 1;
+let panX = 0;
+let panY = 0;
+
+function fitScale() {
+  return Math.min(innerWidth / 1080, innerHeight / 1920) || 1;
+}
+
+function viewScale() {
+  return zoomMode === 'fit' ? fitScale() : manualScale;
+}
+
 function fit() {
-  const scale = Math.min(innerWidth / 1080, innerHeight / 1920);
-  scene.style.transform = `translate(${(innerWidth - 1080 * scale) / 2}px,${(innerHeight - 1920 * scale) / 2}px) scale(${scale})`;
+  const scale = viewScale();
+  const sw = 1080 * scale;
+  const sh = 1920 * scale;
+  const maxX = Math.max(0, (sw - innerWidth) / 2);
+  const maxY = Math.max(0, (sh - innerHeight) / 2);
+  if (zoomMode === 'fit') {
+    panX = 0;
+    panY = 0;
+  } else {
+    panX = Math.min(maxX, Math.max(-maxX, panX));
+    panY = Math.min(maxY, Math.max(-maxY, panY));
+  }
+  const tx = (innerWidth - sw) / 2 + panX;
+  const ty = (innerHeight - sh) / 2 + panY;
+  scene.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
+  scene.dataset.viewScale = String(scale);
+  const overflow = zoomMode !== 'fit' && (sw > innerWidth + 1 || sh > innerHeight + 1);
+  scene.style.touchAction = overflow ? 'none' : '';
 }
 fit();
 addEventListener('resize', fit);
+
+function setZoom(zoom) {
+  if (zoom === 'fit') {
+    zoomMode = 'fit';
+    panX = 0;
+    panY = 0;
+  } else if (zoom === 'in' || zoom === 'out') {
+    const base = viewScale();
+    const next = zoom === 'in' ? base * 1.25 : base / 1.25;
+    manualScale = Math.min(4, Math.max(0.25, Math.round(next * 100) / 100));
+    zoomMode = 'manual';
+  } else if (Number.isFinite(Number(zoom)) && Number(zoom) > 0) {
+    manualScale = Number(zoom);
+    zoomMode = 'manual';
+  }
+  fit();
+  if (pub) {
+    parent.postMessage({
+      type: 'kip-view-state',
+      zoom: zoomMode === 'fit' ? 'fit' : manualScale
+    }, location.origin);
+  }
+}
 
 function srcFor(icon) {
   return `${assetBase}${icon}.svg`;
@@ -207,9 +259,11 @@ function renderLogo(settings) {
 
 function scenePoint(event) {
   const rect = scene.getBoundingClientRect();
+  const scaleX = rect.width / 1080 || viewScale() || 1;
+  const scaleY = rect.height / 1920 || viewScale() || 1;
   return {
-    x: ((event.clientX - rect.left) / rect.width) * 1080,
-    y: ((event.clientY - rect.top) / rect.height) * 1920
+    x: (event.clientX - rect.left) / scaleX,
+    y: (event.clientY - rect.top) / scaleY
   };
 }
 
@@ -239,6 +293,7 @@ let drag = null;
 if (pub) {
   logoSlot.addEventListener('pointerdown', (event) => {
     if (logoSlot.hidden) return;
+    event.stopPropagation();
     logoSlot.classList.add('is-on');
     try { logoSlot.setPointerCapture(event.pointerId); } catch { /* pointer sintetic */ }
     const point = scenePoint(event);
@@ -275,9 +330,25 @@ if (pub) {
   };
   logoSlot.addEventListener('pointerup', endDrag);
   logoSlot.addEventListener('pointercancel', endDrag);
+  let panDrag = null;
   scene.addEventListener('pointerdown', (event) => {
-    if (!logoSlot.contains(event.target)) logoSlot.classList.remove('is-on');
+    if (logoSlot.contains(event.target)) return;
+    logoSlot.classList.remove('is-on');
+    const scale = viewScale();
+    const canPan = 1080 * scale > innerWidth + 1 || 1920 * scale > innerHeight + 1;
+    if (!canPan) return;
+    panDrag = { x: event.clientX, y: event.clientY, panX, panY };
+    try { scene.setPointerCapture(event.pointerId); } catch { /* pointer sintetic */ }
   });
+  scene.addEventListener('pointermove', (event) => {
+    if (!panDrag) return;
+    panX = panDrag.panX + (event.clientX - panDrag.x);
+    panY = panDrag.panY + (event.clientY - panDrag.y);
+    fit();
+  });
+  const endPan = () => { panDrag = null; };
+  scene.addEventListener('pointerup', endPan);
+  scene.addEventListener('pointercancel', endPan);
 }
 
 let current = normalizeVisual(2, {});
@@ -403,6 +474,10 @@ if (pub) {
     if (!data) return;
     if (data.type === 'kip-preview') {
       boot(data.visual, { replayIntro: Boolean(data.replayIntro) });
+      return;
+    }
+    if (data.type === 'kip-view') {
+      setZoom(data.zoom);
       return;
     }
     if (data.type === 'kip-export') {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { V2_PRESETS, decodeDesign, decodeOrder, encodeDesign, encodeOrder, normalizeVisual, priceLabel, summaryRows } from '../studio/schema.js';
+import { V2_PRESETS, compactDesignUrl, decodeCompact, decodeDesign, decodeOrder, designCode, encodeCompact, encodeDesign, encodeOrder, normalizeVisual, priceLabel, publicStudioUrl, summaryRows } from '../studio/schema.js';
 
 process.env.OVERLAY_SIGNING_SECRET = 'test-signing-secret-value';
 process.env.ADMIN_PASSWORD = 'test-admin-password';
@@ -40,6 +40,44 @@ test('codul păstrează diacriticele și varianta de pe live', () => {
   assert.equal(shared.logo.y, 0.7);
   assert.equal(shared.logo.size, 120);
   assert.equal(decodeDesign('nu'), null);
+});
+
+test('linkul scurt ?c= păstrează doar diferențele și se deschide și varianta veche', async () => {
+  const changed = normalizeVisual(2, {
+    brand: 'NOVA',
+    font: 'teko',
+    webcam: false,
+    textMode: 'scroll',
+    c1: '#ffd34f',
+    c2: '#ffd34f',
+    c3: '#ff9b35',
+    bg: '#080a0b',
+    texts: ['SALUT']
+  });
+  const code = await encodeCompact(changed);
+  const back = await decodeCompact(code);
+  assert.equal(back.brand, 'NOVA');
+  assert.equal(back.font, 'teko');
+  assert.equal(back.webcam, false);
+  assert.equal(back.textMode, 'scroll');
+  assert.equal(back.c2, '#ffd34f');
+  assert.deepEqual(back.texts, ['SALUT']);
+  assert.equal(back.suffix, '.RO');
+  const plain = await encodeCompact(normalizeVisual(2, {}));
+  assert.ok(plain.length < code.length || plain.length < 40);
+  const legacy = encodeDesign(changed);
+  const fromOld = decodeDesign(legacy);
+  assert.equal(fromOld.brand, 'NOVA');
+  assert.equal(await decodeCompact('@@@'), null);
+  assert.match(designCode(changed), /^KZ-[A-Z2-9]{4}$/);
+  assert.equal(publicStudioUrl('https://raw.githack.com/user/overlay-shop/main/index.html'), 'https://pauncatalin-cmd.github.io/overlay-shop/');
+  assert.equal(publicStudioUrl('http://127.0.0.1:8787/'), 'https://pauncatalin-cmd.github.io/overlay-shop/');
+  const onHost = publicStudioUrl('https://pauncatalin-cmd.github.io/overlay-shop/index.html?d=vechi');
+  assert.equal(onHost, 'https://pauncatalin-cmd.github.io/overlay-shop/index.html');
+  const oldUrl = `https://pauncatalin-cmd.github.io/overlay-shop/?d=${legacy}`;
+  const nextUrl = await compactDesignUrl(changed, 'https://rawcdn.githack.com/pauncatalin-cmd/overlay-shop/main/');
+  assert.match(nextUrl, /^https:\/\/pauncatalin-cmd\.github\.io\/overlay-shop\/\?c=/);
+  assert.ok(nextUrl.length < oldUrl.length);
 });
 
 test('parola greșită nu emite link', async () => {

@@ -541,7 +541,19 @@ input[type=color]{height:48px;padding:5px;cursor:pointer}
   .grid2,.checks{grid-template-columns:1fr}
 }
 </style>
-<meta name="theme-color" content="#080a0b"><meta name="description" content="KIP Overlay Studio: configurează un overlay vertical pentru OBS sau TikTok Live Studio. Alege culorile, textele și efectele, apoi trimite cererea pe WhatsApp."><link rel="icon" href="assets/kip-emblem.png?v=brand-20261022"><link rel="stylesheet" href="theme.css?v=brand-20261022"><link rel="stylesheet" href="v2/fonts.css?v=20261207-layout"><link rel="stylesheet" href="studio/studio.css?v=20261207-layout"></head>
+<meta name="theme-color" content="#080a0b"><meta name="description" content="KIP Overlay Studio: configurează un overlay vertical pentru OBS sau TikTok Live Studio. Alege culorile, textele și efectele, apoi trimite cererea pe WhatsApp."><link rel="icon" href="assets/kip-emblem.png?v=brand-20261022"><link rel="stylesheet" href="theme.css?v=brand-20261022"><link rel="stylesheet" href="v2/fonts.css?v=20261207-zoom"><link rel="stylesheet" href="studio/studio.css?v=20261207-zoom">
+<style>
+.top-nav{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;min-width:0}
+.scene-link{text-align:center;line-height:1.35;white-space:normal;max-width:16rem}
+.scene-cta{display:flex;justify-content:center;margin:18px 0 0}
+.scene-cta .scene-link{max-width:none}
+@media(max-width:760px){
+  .topbar{height:auto;align-items:flex-start;padding:12px 0 10px;gap:10px}
+  .top-nav{width:100%;justify-content:flex-start}
+  .top-nav .back,.scene-cta .back{font-size:12px;padding:10px 12px;letter-spacing:.3px}
+}
+</style>
+</head>
 <body>
 <div class="page">
   <header class="topbar">
@@ -552,7 +564,10 @@ input[type=color]{height:48px;padding:5px;cursor:pointer}
         <div class="brand-sub">Overlay-uri personalizate pentru live vertical</div>
       </div>
     </div>
-    <a href="https://kipzone.ro/" class="back">← Înapoi la site</a>
+    <nav class="top-nav" aria-label="Pagini">
+      <a class="back scene-link" href="https://pauncatalin-cmd.github.io/startingscene/creator/" target="_blank" rel="noopener noreferrer">Scene Start / Pauză / Ending</a>
+      <a href="https://kipzone.ro/" class="back">← Înapoi la site</a>
+    </nav>
   </header>
 
   <section class="hero">
@@ -566,6 +581,7 @@ input[type=color]{height:48px;padding:5px;cursor:pointer}
       <span class="badge">Chenar neon animat</span>
       <span class="badge">Texte și particule animate</span>
     </div>
+    <p class="scene-cta"><a class="back scene-link" href="https://pauncatalin-cmd.github.io/startingscene/creator/" target="_blank" rel="noopener noreferrer">Scene Start / Pauză / Ending</a></p>
   </section>
 
   <main id="studio"></main>
@@ -589,6 +605,6 @@ input[type=color]{height:48px;padding:5px;cursor:pointer}
   <footer class="footer"><a href="https://kipzone.ro/">KIP ZONE ↗</a><span>© 2026 KIP Overlay Studio. Toate drepturile rezervate.</span></footer>
 </div>
 
-<script type="module" src="studio/studio.js?v=20261207-layout"></script>
+<script type="module" src="studio/studio.js?v=20261207-zoom"></script>
 </body>
 </html>

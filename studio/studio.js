@@ -7,11 +7,15 @@ import {
   PRICE_LABEL,
   V2_PRESETS,
   WHATSAPP_NUMBER,
+  canonicalString,
+  compactDesignUrl,
   contactErrors,
+  decodeCompact,
   decodeDesign,
   defaultContact,
   defaultVisual,
-  encodeDesign,
+  designCode,
+  designVisual,
   fontById,
   normalizeContact,
   normalizeVisual,
@@ -19,7 +23,7 @@ import {
   summaryRows,
   textCount,
   themeLabel
-} from './schema.js?v=20261207-layout';
+} from './schema.js?v=20261207-zoom';
 import { API_ORIGIN } from './public-config.js';
 
 const STEPS = ['Stil', 'Culori', 'Texte', 'Zonă', 'Efecte', 'Contact și comandă'];
@@ -74,27 +78,21 @@ function load() {
       }
     }
   } catch { /* valorile implicite rămân */ }
-  const params = new URLSearchParams(location.search);
-  const code = params.get('d');
-  const shared = code ? decodeDesign(code) : null;
-  if (shared) {
-    const local = state.visual;
-    state.visual = shared;
-    if (shared.logo.pending && local.logo.dataUrl && encodeDesign(local) === code) {
-      state.visual.logo = { ...shared.logo, dataUrl: local.logo.dataUrl, pending: false };
-    }
-  }
 }
 load();
 
+let designLink = '';
+let designToken = 0;
+
 const studio = document.getElementById('studio');
-studio.innerHTML = `<div class="layout"><section class="panel"><p class="step-kicker" data-kicker tabindex="-1"></p><div class="progress" data-progress></div><div data-step></div><div class="wizard-nav" data-nav></div></section><aside class="panel preview-wrap" id="previewCol"><div class="preview-heading"><p class="eyebrow">Preview</p><span class="preview-status">WATERMARK</span></div><h2>Același renderer, la scară.</h2><p class="panel-note">Emblema și WATERMARK apar doar în preview, în zona dintre bandă și linia de chat. Fără webcam, banda coboară pe linia aceea, iar zona cu emblema dispare.</p><div class="phone-shell"><div class="preview"><iframe id="previewFrame" title="Previzualizare overlay" scrolling="no"></iframe></div></div><div class="preview-tools"><div class="tool-actions"><button type="button" class="btn ghost" data-action="download-png">Descarcă PNG</button><button type="button" class="btn ghost" data-action="reset">Resetează</button></div><p class="mini-price"><strong>${PRICE_LABEL}</strong></p></div><div class="price-box"><div class="price-row"><span>Preț overlay</span><strong>${PRICE_LABEL}</strong></div><div class="price-info">Un singur preț, 1080 × 1920. Modificarea ulterioară este ${EXTRA_LABEL}.</div></div><p class="notice" data-notice></p></aside></div>`;
+studio.innerHTML = `<div class="layout"><section class="panel"><p class="step-kicker" data-kicker tabindex="-1"></p><div class="progress" data-progress></div><div data-step></div><div class="wizard-nav" data-nav></div></section><aside class="panel preview-wrap" id="previewCol"><div class="preview-heading"><p class="eyebrow">Preview</p><span class="preview-status">WATERMARK</span></div><h2>Același renderer, la scară.</h2><p class="panel-note">Emblema și WATERMARK apar doar în preview, în zona dintre bandă și linia de chat. Fără webcam, banda coboară pe linia aceea, iar zona cu emblema dispare.</p><div class="preview-stage" id="previewStage"><div class="phone-shell"><div class="preview"><iframe id="previewFrame" title="Previzualizare overlay" scrolling="no"></iframe></div></div><div class="zoom-bar" role="toolbar" aria-label="Mărimea preview-ului"><button type="button" class="btn ghost" data-action="enlarge">Mărește</button><button type="button" class="btn ghost" data-action="close-preview" hidden>Închide</button><button type="button" class="btn ghost is-on" data-zoom="fit">Încadrare</button><button type="button" class="btn ghost" data-zoom="1">100%</button><button type="button" class="btn ghost" data-zoom="1.5">150%</button><button type="button" class="btn ghost" data-zoom="2">200%</button><button type="button" class="btn ghost" data-zoom="out" aria-label="Micșorează">−</button><button type="button" class="btn ghost" data-zoom="in" aria-label="Mărește zoom">+</button></div></div><div class="preview-tools"><div class="tool-actions"><button type="button" class="btn ghost" data-action="download-png">Descarcă PNG</button><button type="button" class="btn ghost" data-action="reset">Resetează</button></div><p class="mini-price"><strong>${PRICE_LABEL}</strong></p></div><div class="price-box"><div class="price-row"><span>Preț overlay</span><strong>${PRICE_LABEL}</strong></div><div class="price-info">Un singur preț, 1080 × 1920. Modificarea ulterioară este ${EXTRA_LABEL}.</div></div><p class="notice" data-notice></p></aside></div>`;
 
 const kicker = studio.querySelector('[data-kicker]');
 const progress = studio.querySelector('[data-progress]');
 const stepBody = studio.querySelector('[data-step]');
 const nav = studio.querySelector('[data-nav]');
 const frame = studio.querySelector('#previewFrame');
+const stage = studio.querySelector('#previewStage');
 const notice = studio.querySelector('[data-notice]');
 let focusText = -1;
 
@@ -119,33 +117,41 @@ function ordersEndpoint() {
   const base = String(API_ORIGIN || '').trim().replace(/\/$/, '');
   return base ? new URL(`${base}/api/orders`) : new URL('api/orders', location.href);
 }
-function designUrl() {
-  const url = new URL(location.href);
-  url.searchParams.set('d', encodeDesign(visualNow()));
-  url.hash = '';
-  return url.toString();
+async function designUrl() {
+  return compactDesignUrl(visualNow(), location.href);
 }
-function whatsAppText(visual, id, logoStored) {
+function refreshDesignLink() {
+  const token = designToken + 1;
+  designToken = token;
+  const visual = visualNow();
+  compactDesignUrl(visual, location.href).then((link) => {
+    if (token !== designToken) return;
+    designLink = link;
+    const node = studio.querySelector('[data-design-link]');
+    if (node) node.textContent = link;
+  }).catch(() => {});
+}
+function whatsAppText(visual, id, logoStored, link) {
   const lines = [
     'Salut! Doresc overlay-ul de pe live.',
-    id ? `Comandă: ${id}` : 'Comandă neconfirmată',
+    `Cod: ${designCode(visual)}`
+  ];
+  if (id) lines.push(`Comandă: ${id}`);
+  lines.push(
     `Preț: ${PRICE_LABEL}`,
     `Temă: ${themeLabel(visual)}`,
     `Font: ${fontById(visual.font).label}`,
     `Webcam: ${visual.webcam ? 'da' : 'nu'}`,
-    `Texte: ${textCount(visual)} · ${visual.textMode}`,
-    `Link design: ${designUrl()}`
-  ];
-  if (visual.logo.dataUrl || visual.logo.pending) {
-    lines.push(logoStored
-      ? 'Logo: este salvat în comandă.'
-      : 'Logo: nu a încăput în comandă. Îl trimit în mesajul acesta, pe WhatsApp.');
-  }
+    `Texte: ${textCount(visual)}`
+  );
   if (!id) {
     const contact = normalizeContact(state.contact);
     lines.push(`Nume: ${contact.customerName}`, `Telefon: ${contact.phone}`);
   }
-  lines.push('', 'Aștept linkul de Browser Source după confirmarea plății.');
+  if (visual.logo.dataUrl || visual.logo.pending) {
+    lines.push(logoStored ? 'Logo: în comandă.' : 'Logo: îl trimit pe WhatsApp.');
+  }
+  lines.push('', 'Design:', link);
   return lines.join('\n');
 }
 function openWhatsApp(text) {
@@ -181,9 +187,8 @@ function sync() {
   const summary = studio.querySelector('[data-summary]');
   if (summary) {
     const rows = summaryRows(2, visualNow(), state.contact);
-    const link = designUrl();
-    const short = link.length > 68 ? `${link.slice(0, 46)}…` : link;
-    summary.innerHTML = `<dl class="summary">${rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}<div><dt>Link design</dt><dd>${esc(short)}</dd></div></dl>`;
+    summary.innerHTML = `<dl class="summary">${rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}<div><dt>Cod</dt><dd>${esc(designCode(visualNow()))}</dd></div><div><dt>Design</dt><dd data-design-link>${esc(designLink || '…')}</dd></div></dl>`;
+    refreshDesignLink();
   }
   const errors = contactErrors(state.contact);
   for (const key of ['customerName', 'phone']) {
@@ -274,6 +279,53 @@ async function compressLogo(file) {
   if (url.length > LOGO_PREVIEW_MAX) throw new Error('large');
   return url;
 }
+function syncZoomButtons(zoom) {
+  studio.querySelectorAll('[data-zoom]').forEach((node) => {
+    const value = node.dataset.zoom;
+    const on = value === 'fit' ? zoom === 'fit' : Number(value) === Number(zoom);
+    node.classList.toggle('is-on', on);
+  });
+}
+function sendZoom(zoom) {
+  frame.contentWindow?.postMessage({ type: 'kip-view', zoom }, location.origin);
+}
+function largeOpen() {
+  return stage.classList.contains('is-open') || stage.classList.contains('is-lightbox') || document.fullscreenElement === stage;
+}
+function syncLargeButtons() {
+  const open = largeOpen();
+  const enlarge = studio.querySelector('[data-action="enlarge"]');
+  const close = studio.querySelector('[data-action="close-preview"]');
+  if (enlarge) enlarge.hidden = open;
+  if (close) close.hidden = !open;
+}
+async function openLarge() {
+  stage.classList.add('is-open');
+  syncLargeButtons();
+  try {
+    if (stage.requestFullscreen) await stage.requestFullscreen();
+    else stage.classList.add('is-lightbox');
+  } catch {
+    stage.classList.add('is-lightbox');
+  }
+  sendZoom('fit');
+}
+function closeLarge() {
+  stage.classList.remove('is-open', 'is-lightbox');
+  syncLargeButtons();
+  if (document.fullscreenElement === stage) document.exitFullscreen().catch(() => {});
+  sendZoom('fit');
+}
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && stage.classList.contains('is-open') && !stage.classList.contains('is-lightbox')) {
+    stage.classList.remove('is-open');
+    syncLargeButtons();
+    sendZoom('fit');
+  }
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && stage.classList.contains('is-lightbox')) closeLarge();
+});
 function downloadPng() {
   notice.textContent = 'Pregătesc PNG-ul…';
   frame.contentWindow?.postMessage({ type: 'kip-export' }, location.origin);
@@ -329,6 +381,12 @@ studio.addEventListener('click', async (event) => {
     go(Number(jump.dataset.go));
     return;
   }
+  const zoomNode = event.target.closest('[data-zoom]');
+  if (zoomNode) {
+    const value = zoomNode.dataset.zoom;
+    sendZoom(value === 'fit' || value === 'in' || value === 'out' ? value : Number(value));
+    return;
+  }
   const actionNode = event.target.closest('[data-action]');
   const action = actionNode?.dataset.action;
   if (action === 'add-text') {
@@ -359,12 +417,20 @@ studio.addEventListener('click', async (event) => {
     notice.textContent = 'Logo-ul a fost scos.';
     return;
   }
+  if (action === 'enlarge') {
+    openLarge();
+    return;
+  }
+  if (action === 'close-preview') {
+    closeLarge();
+    return;
+  }
   if (action === 'download-png') {
     downloadPng();
     return;
   }
   if (action === 'copy-design') {
-    const link = designUrl();
+    const link = await designUrl();
     try {
       await navigator.clipboard.writeText(link);
       notice.textContent = 'Linkul de design a fost copiat. Deschis de Catalin, arată exact configurația, fără fișierul logo.';
@@ -401,6 +467,7 @@ studio.addEventListener('click', async (event) => {
   const visual = visualNow();
   const contact = normalizeContact(state.contact);
   const prepared = orderVisual(visual);
+  const link = await designUrl();
   notice.textContent = 'Se înregistrează comanda…';
   let id = '';
   let logoStored = prepared.logoStored;
@@ -408,18 +475,18 @@ studio.addEventListener('click', async (event) => {
     const response = await fetch(ordersEndpoint(), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ visual: prepared.visual, contact, designUrl: designUrl() })
+      body: JSON.stringify({ visual: prepared.visual, contact, designUrl: link })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.id) throw new Error(data.error || 'fail');
     id = data.id;
     if (typeof data.logoStored === 'boolean') logoStored = data.logoStored;
   } catch {
-    openWhatsApp(whatsAppText(visual, '', false));
+    openWhatsApp(whatsAppText(visual, '', false, link));
     notice.textContent = 'Nu am putut salva comanda. WhatsApp s-a deschis cu linkul de design. Dacă ai logo, trimite imaginea în conversație.';
     return;
   }
-  openWhatsApp(whatsAppText(visual, id, logoStored));
+  openWhatsApp(whatsAppText(visual, id, logoStored, link));
   notice.textContent = logoStored || !(visual.logo.dataUrl || visual.logo.pending)
     ? `Comanda ${id} este înregistrată. Mesajul s-a deschis în WhatsApp.`
     : `Comanda ${id} este înregistrată, fără logo. Trimite imaginea pe WhatsApp.`;
@@ -441,6 +508,10 @@ window.addEventListener('message', (event) => {
     if (size && size !== document.activeElement) size.value = String(state.visual.logo.size);
     return;
   }
+  if (event.data?.type === 'kip-view-state') {
+    syncZoomButtons(event.data.zoom);
+    return;
+  }
   if (event.data?.type === 'kip-preview-ready') pushPreview();
   if (event.data?.type === 'kip-png') {
     if (!event.data.dataUrl) {
@@ -454,5 +525,22 @@ window.addEventListener('message', (event) => {
     notice.textContent = 'PNG-ul preview-ului s-a descărcat.';
   }
 });
-frame.src = 'v2/overlay.html?v=20261207-layout';
+frame.src = 'v2/overlay.html?v=20261207-zoom';
 renderStep();
+
+async function applyShared() {
+  const params = new URLSearchParams(location.search);
+  let shared = null;
+  if (params.get('c')) shared = await decodeCompact(params.get('c'));
+  else if (params.get('d')) shared = decodeDesign(params.get('d'));
+  if (!shared) return;
+  const local = state.visual;
+  state.visual = shared;
+  if (shared.logo.pending && local.logo.dataUrl && canonicalString(designVisual(local)) === canonicalString(designVisual(shared))) {
+    state.visual.logo = { ...shared.logo, dataUrl: local.logo.dataUrl, pending: false };
+  }
+  persist();
+  renderStep();
+  pushPreview();
+}
+applyShared();
