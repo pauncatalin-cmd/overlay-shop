@@ -1,4 +1,4 @@
-import { fontById, normalizeVisual } from '../studio/schema.js?v=20261207-mare';
+import { fontById, normalizeVisual } from '../studio/schema.js?v=20261207-alpha';
 
 const scene = document.getElementById('scene');
 const promo = document.querySelector('.promo');

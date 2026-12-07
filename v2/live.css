@@ -1,4 +1,4 @@
-@import url(fonts.css?v=20261207-mare);
+@import url(fonts.css?v=20261207-alpha);
 @font-face {
   font-family: 'Barlow';
   font-style: normal;
@@ -138,9 +138,9 @@ html.kip-no-motion .promo.is-scroll strong{animation:none}
 html.kip-no-cam{--band-top:1291px;--capture-height:0px}
 html.kip-no-cam .lower{top:var(--band-top)}
 html.kip-no-cam .wm{display:none!important}
-.chat-logo{position:absolute;z-index:6;width:180px;touch-action:none;cursor:grab}
+.chat-logo{position:absolute;z-index:6;width:180px;touch-action:none;cursor:grab;background:transparent}
 .chat-logo[hidden]{display:none!important}
-.chat-logo img{display:block;width:100%;height:auto;opacity:var(--logo-opacity,.18);pointer-events:none}
+.chat-logo img{display:block;width:100%;height:auto;opacity:var(--logo-opacity,.18);pointer-events:none;background:transparent}
 .chat-logo .logo-handle{display:none;position:absolute;right:-7px;bottom:-7px;width:16px;height:16px;background:#ffd34f;border-radius:2px;cursor:nwse-resize}
 .chat-logo.is-on{outline:1px dashed #ffd34f;outline-offset:5px}
 .chat-logo.is-on .logo-handle{display:block}

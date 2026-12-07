@@ -23,7 +23,7 @@ import {
   summaryRows,
   textCount,
   themeLabel
-} from './schema.js?v=20261207-mare';
+} from './schema.js?v=20261207-alpha';
 import { API_ORIGIN } from './public-config.js';
 
 const STEPS = ['Stil', 'Culori', 'Texte', 'Zonă', 'Efecte', 'Contact și comandă'];
@@ -270,12 +270,22 @@ async function compressLogo(file) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const asWebp = (quality) => {
+    const url = canvas.toDataURL('image/webp', quality);
+    return url.startsWith('data:image/webp') ? url : '';
+  };
   let quality = 0.72;
-  let url = canvas.toDataURL('image/jpeg', quality);
-  while (url.length > LOGO_ORDER_MAX && quality > 0.42) {
-    quality -= 0.08;
-    url = canvas.toDataURL('image/jpeg', quality);
+  let url = asWebp(quality);
+  if (url) {
+    while (url.length > LOGO_ORDER_MAX && quality > 0.42) {
+      quality -= 0.08;
+      url = asWebp(quality) || url;
+    }
+  } else {
+    url = canvas.toDataURL('image/png');
   }
   if (url.length > LOGO_PREVIEW_MAX) throw new Error('large');
   return url;
@@ -503,7 +513,7 @@ window.addEventListener('message', (event) => {
     notice.textContent = 'PNG-ul preview-ului s-a descărcat.';
   }
 });
-frame.src = 'v2/overlay.html?v=20261207-mare';
+frame.src = 'v2/overlay.html?v=20261207-alpha';
 renderStep();
 
 async function applyShared() {
