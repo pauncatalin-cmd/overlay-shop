@@ -545,12 +545,54 @@ input[type=color]{height:48px;padding:5px;cursor:pointer}
 <style>
 .top-nav{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;min-width:0}
 .scene-link{text-align:center;line-height:1.35;white-space:normal;max-width:16rem}
-.scene-cta{display:flex;justify-content:center;margin:18px 0 0}
-.scene-cta .scene-link{max-width:none}
+.scene-card{
+  margin:28px 0 8px;
+  padding:22px 20px 20px;
+  border:1px solid #ffffff18;
+  border-top:2px solid #ffd34f;
+  background:
+    radial-gradient(ellipse at 0 0,#00d9f514,transparent 46%),
+    #101415;
+  display:grid;
+  gap:12px;
+  text-align:left;
+}
+.scene-card h2{
+  margin:0;
+  max-width:18em;
+  font:800 30px/1.05 'Barlow Condensed',Impact,sans-serif;
+  letter-spacing:-.2px;
+  color:#f6f3e9;
+}
+.scene-card p{margin:0;max-width:40em;color:#a6ada7;font-size:14px;line-height:1.55}
+.scene-card .scene-price{
+  margin:0;
+  color:#ffd34f;
+  font:800 22px/1 'Barlow Condensed',Impact,sans-serif;
+  letter-spacing:.3px;
+}
+.scene-card a.scene-go{
+  justify-self:start;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:48px;
+  padding:12px 18px;
+  text-decoration:none;
+  font-weight:800;
+  letter-spacing:.2px;
+  color:#141409;
+  background:linear-gradient(110deg,#ffe790,#ffd34f 50%,#e7ac25);
+  border:1px solid #ffe49c;
+}
+.scene-card a.scene-go:hover{box-shadow:0 0 22px #ffd34f33}
 @media(max-width:760px){
   .topbar{height:auto;align-items:flex-start;padding:12px 0 10px;gap:10px}
   .top-nav{width:100%;justify-content:flex-start}
-  .top-nav .back,.scene-cta .back{font-size:12px;padding:10px 12px;letter-spacing:.3px}
+  .top-nav .back{font-size:12px;padding:10px 12px;letter-spacing:.3px}
+  .scene-card{padding:18px 16px}
+  .scene-card h2{font-size:26px}
+  .scene-card a.scene-go{justify-self:stretch;width:100%}
 }
 </style>
 </head>
@@ -581,10 +623,16 @@ input[type=color]{height:48px;padding:5px;cursor:pointer}
       <span class="badge">Chenar neon animat</span>
       <span class="badge">Texte și particule animate</span>
     </div>
-    <p class="scene-cta"><a class="back scene-link" href="https://pauncatalin-cmd.github.io/startingscene/creator/" target="_blank" rel="noopener noreferrer">Scene Start / Pauză / Ending</a></p>
   </section>
 
   <main id="studio"></main>
+
+  <section class="scene-card" aria-labelledby="scene-card-title">
+    <h2 id="scene-card-title">Ai nevoie și de scene Start, Pauză și Ending?</h2>
+    <p>Scene animate pentru OBS și TikTok, în format orizontal și vertical.</p>
+    <p class="scene-price">Pachet 3 scene · 5 €</p>
+    <a class="scene-go" href="https://pauncatalin-cmd.github.io/startingscene/creator/" target="_blank" rel="noopener noreferrer">Creează scenele →</a>
+  </section>
 
   <div class="social-links" aria-label="Conturile KIP">
     <a class="social-link" href="https://www.tiktok.com/@kip.ro/live?enter_from_merge=share&enter_method=share_copy_link" target="_blank" rel="noopener noreferrer" aria-label="TikTok kip.ro">
