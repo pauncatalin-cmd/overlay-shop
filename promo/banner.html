@@ -6,24 +6,24 @@
 <title>KIP ZONE — Banner overlay</title>
 <!--
   OBS Browser Source, fundal transparent. Când bannerul e ascuns, pagina rămâne complet transparentă.
+  Bannerul vizibil e o pastilă compactă, jos și centrată. Canvasul OBS nu se schimbă.
 
   Mărimi:
     Orizontal 1920×200 — promo/banner.html
     Mai înalt 1080×300 — promo/banner.html?layout=tall
 
-  Parametri (secunde, în afară de loop, price, text, layout):
+  Parametri (secunde, în afară de loop, text, layout):
     show=20     cât stă vizibil într-un ciclu (implicit 20)
     every=300   lungimea ciclului (implicit 300). Dacă e mai mic decât show, se ridică la show.
     delay=10    prima apariție, după N secunde (implicit 10)
     loop=0      mereu vizibil, fără timer (pentru preview)
-    price=1     arată și „Overlay Studio · 15 €”
     text=       înlocuiește linia principală
     layout=tall varianta 1080×300
 
   Exemple:
     https://pauncatalin-cmd.github.io/overlay-shop/promo/banner.html?show=20&every=300&delay=10
     https://pauncatalin-cmd.github.io/overlay-shop/promo/banner.html?layout=tall&show=20&every=300&delay=10
-    https://pauncatalin-cmd.github.io/overlay-shop/promo/banner.html?loop=0&price=1
+    https://pauncatalin-cmd.github.io/overlay-shop/promo/banner.html?loop=0
 -->
 <script>document.documentElement.dataset.layout=new URLSearchParams(location.search).get('layout')==='tall'?'tall':'wide';</script>
 <style>
@@ -35,69 +35,59 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 html[data-layout="wide"] #stage{width:1920px;height:200px}
 html[data-layout="tall"] #stage{width:1080px;height:300px}
 .bar{
-  position:absolute;inset:0;
-  display:flex;align-items:center;gap:36px;
-  padding:0 48px;
+  position:absolute;
+  left:50%;
+  bottom:12px;
+  width:max-content;
+  max-width:calc(100% - 72px);
+  display:flex;
+  justify-content:center;
+  padding:13px 46px 12px;
+  border-radius:999px;
   background:
-    linear-gradient(90deg,rgba(0,217,245,.16),transparent 28%),
-    linear-gradient(100deg,#080a0bf2,#10140fd9 55%,#080a0bf2);
-  border-top:3px solid #ffd34f;
-  border-bottom:1px solid #00d9f588;
-  box-shadow:inset 0 -18px 40px rgba(0,217,245,.05);
+    linear-gradient(100deg,rgba(0,217,245,.16),transparent 34%,transparent 66%,rgba(255,211,79,.12)),
+    linear-gradient(180deg,#141816f6,#080a0bf8);
+  border:1px solid #ffd34fb8;
+  border-bottom-color:#00d9f599;
+  box-shadow:
+    0 10px 24px rgba(0,0,0,.48),
+    inset 0 0 0 1px rgba(0,217,245,.28),
+    0 0 18px rgba(0,217,245,.12);
   overflow:hidden;
   opacity:0;
-  transform:translateY(28px);
+  transform:translate(-50%, 14px);
   transition:opacity .55s ease, transform .55s cubic-bezier(.16,1,.3,1);
   pointer-events:none;
 }
-.bar.is-on{opacity:1;transform:none;pointer-events:auto}
+.bar.is-on{opacity:1;transform:translate(-50%, 0);pointer-events:auto}
 .bar:before{
   content:"";
-  position:absolute;top:0;bottom:0;left:-20%;width:28%;
-  background:linear-gradient(90deg,transparent,rgba(255,211,79,.2),transparent);
+  position:absolute;top:0;bottom:0;left:-28%;width:36%;
+  background:linear-gradient(90deg,transparent,rgba(255,211,79,.22),transparent);
   animation:sheen 7.5s ease-in-out infinite;
   pointer-events:none;
 }
-.mark{
-  flex:0 0 auto;
-  font:800 54px/1 'Barlow Condensed',Impact,sans-serif;
-  letter-spacing:1px;
-  color:#f6f3e9;
-}
-.mark span{color:#ffd34f}
-.copy{min-width:0;flex:1}
+.copy{position:relative;min-width:0;text-align:center}
 .copy strong{
   display:block;
-  font:800 42px/1 'Barlow Condensed',Impact,sans-serif;
-  letter-spacing:-.3px;
+  font:800 44px/1.16 'Barlow Condensed',Impact,sans-serif;
+  letter-spacing:.2px;
   color:#f6f3e9;
+  white-space:nowrap;
 }
-.copy span{
+.copy .accent{color:#ffd34f}
+.copy .sub{
   display:block;
-  margin-top:8px;
-  font:700 18px/1 Barlow,Arial,sans-serif;
-  letter-spacing:2.4px;
-  text-transform:uppercase;
+  margin-top:3px;
+  font:700 15px/1.35 Barlow,Arial,sans-serif;
+  letter-spacing:.15px;
   color:#00d9f5;
+  white-space:nowrap;
 }
-.url,.price{
-  flex:0 0 auto;
-  text-decoration:none;
-  color:#ffd34f;
-  padding:12px 18px;
-  border:1px solid #ffd34f88;
-  font:800 22px/1 'Barlow Condensed',Impact,sans-serif;
-  letter-spacing:.4px;
-  background:#080a0bcc;
-}
-.price{display:none}
-html[data-price="1"] .price{display:block}
-html[data-layout="tall"] .bar{flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;padding:28px 48px}
-html[data-layout="tall"] .mark{font-size:28px;letter-spacing:3px}
-html[data-layout="tall"] .copy strong{font-size:46px}
-html[data-layout="tall"] .copy span{font-size:18px;letter-spacing:1.6px}
-html[data-layout="tall"] .url,html[data-layout="tall"] .price{font-size:24px}
-@keyframes sheen{0%,100%{transform:translateX(0);opacity:0}12%{opacity:1}45%{transform:translateX(520%);opacity:0}}
+html[data-layout="tall"] .bar{padding:12px 38px 11px;bottom:16px}
+html[data-layout="tall"] .copy strong{font-size:40px}
+html[data-layout="tall"] .copy .sub{font-size:14px}
+@keyframes sheen{0%,100%{transform:translateX(0);opacity:0}12%{opacity:1}45%{transform:translateX(420%);opacity:0}}
 @media(prefers-reduced-motion:reduce){
   .bar{transition:none}
   .bar:before{animation:none}
@@ -107,19 +97,18 @@ html[data-layout="tall"] .url,html[data-layout="tall"] .price{font-size:24px}
 <body>
 <div id="stage">
   <div class="bar" id="bar">
-    <div class="mark">KIP<span>ZONE</span></div>
     <div class="copy">
-      <strong id="headline">Îți faci overlay-ul tău în 2 minute</strong>
-      <span>cu generatorul de pe kipzone.ro</span>
+      <strong id="headline">Ești STREAMER și vrei un overlay personalizat?</strong>
+      <span class="sub">Îți faci overlay-ul tău în 2 minute pe kipzone.ro</span>
     </div>
-    <a class="url" href="https://kipzone.ro/">kipzone.ro</a>
-    <span class="price">Overlay Studio · 15 €</span>
   </div>
 </div>
 <script>
 const params = new URLSearchParams(location.search);
 const stage = document.getElementById('stage');
 const bar = document.getElementById('bar');
+const headline = document.getElementById('headline');
+const sub = document.querySelector('.sub');
 const wide = document.documentElement.dataset.layout !== 'tall';
 const width = wide ? 1920 : 1080;
 const height = wide ? 200 : 300;
@@ -130,9 +119,20 @@ function seconds(name, fallback) {
   return value;
 }
 
-if (params.get('price') === '1') document.documentElement.dataset.price = '1';
 const custom = params.get('text');
-if (custom) document.getElementById('headline').textContent = custom.replace(/[<>]/g, '').trim().slice(0, 80);
+const line = (custom ? custom.replace(/[<>]/g, '').trim().slice(0, 80) : headline.textContent).replace(/\s+/g, ' ').trim();
+headline.replaceChildren();
+for (const part of line.split(/(STREAMER)/)) {
+  if (!part) continue;
+  if (part === 'STREAMER') {
+    const accent = document.createElement('span');
+    accent.className = 'accent';
+    accent.textContent = part;
+    headline.appendChild(accent);
+  } else {
+    headline.appendChild(document.createTextNode(part));
+  }
+}
 
 function fit() {
   const scale = Math.min(innerWidth / width, innerHeight / height);
@@ -140,6 +140,22 @@ function fit() {
 }
 fit();
 addEventListener('resize', fit);
+
+function fitCopy() {
+  headline.style.fontSize = '';
+  sub.style.fontSize = '';
+  const limit = width - 72;
+  let guard = 0;
+  while (bar.scrollWidth > limit && guard < 20) {
+    const headlineSize = parseFloat(getComputedStyle(headline).fontSize);
+    const subSize = parseFloat(getComputedStyle(sub).fontSize);
+    if (headlineSize <= 18) break;
+    headline.style.fontSize = `${headlineSize - 1}px`;
+    sub.style.fontSize = `${Math.max(11, subSize - 0.4)}px`;
+    guard += 1;
+  }
+}
+document.fonts.ready.then(fitCopy);
 
 const always = params.get('loop') === '0';
 const visibleFor = seconds('show', 20);
