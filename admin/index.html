@@ -233,14 +233,10 @@ $('make').addEventListener('click', async () => {
   $('notice').textContent = 'Se generează linkul…';
   try {
     const data = await post('sign', { id: order.id });
-    const links = [['Overlay', data.url]];
-    if (order.visual.scenes?.start) links.push(['Starting soon', `${data.url}&scene=start`]);
-    if (order.visual.scenes?.pause) links.push(['Pauză', `${data.url}&scene=pause`]);
-    if (order.visual.scenes?.ending) links.push(['Ending', `${data.url}&scene=ending`]);
     $('url').hidden = false;
-    $('url').innerHTML = links.map(([label, href]) => `<span>${esc(label)}</span><br><a href="${esc(href)}">${esc(href)}</a>`).join('<br><br>');
+    $('url').innerHTML = `<a href="${esc(data.url)}">${esc(data.url)}</a>`;
     $('copy').hidden = false;
-    $('copy').dataset.url = links.map(([, href]) => href).join('\n');
+    $('copy').dataset.url = data.url;
     showPreview(order, data.url);
     const logoNote = order.visual.logo?.dataUrl
       ? ' Logo-ul rămâne în comandă; linkul curat nu include fișierul.'

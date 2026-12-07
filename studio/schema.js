@@ -1,16 +1,8 @@
 const LINE_MAX = 64;
 const NOTE_MAX = 400;
 
-// PREȚURI — singurul loc de modificat.
-// Basic = overlay-ul (stil, culori, texte cu rotire, webcam, font, rețele).
-// Pro = Basic + logo în zona de chat, derularea textului și animația de intrare.
-// Full = Pro + scenele Starting soon, Pauză și Ending.
-// Valorile sunt placeholder până le confirmi.
-export const PACKAGE_PRICES = {
-  basic: { id: 'basic', label: 'Basic', euros: 15, blurb: 'Overlay' },
-  pro: { id: 'pro', label: 'Pro', euros: 25, blurb: 'Logo și animații' },
-  full: { id: 'full', label: 'Full', euros: 40, blurb: 'Scene start, pauză, ending' }
-};
+// PREȚ — singurul loc de modificat. Tot overlay-ul costă atât.
+export const PRICE_EUR = 15;
 
 export const EXTRA_LABEL = '5,00 €';
 export const WHATSAPP_NUMBER = '491794487220';
@@ -25,7 +17,11 @@ export function formatEuro(amount) {
   return `${euros},${String(cents).padStart(2, '0')} €`;
 }
 
-export const PRICE_LABEL = formatEuro(PACKAGE_PRICES.basic.euros);
+export const PRICE_LABEL = formatEuro(PRICE_EUR);
+
+export function priceLabel() {
+  return PRICE_LABEL;
+}
 
 export const V2_PRESETS = [
   { id: 'live', label: 'Ca pe live', c1: '#ffd34f', c2: '#00d9f5', c3: '#ff7a26', bg: '#080a0b' },
@@ -53,13 +49,8 @@ export const COLOR_FIELDS = [
 ];
 
 const PLATFORMS = ['TikTok Live Studio', 'OBS Studio'];
-const PACKAGES = ['basic', 'pro', 'full'];
-const PACKAGE_RANK = { basic: 0, pro: 1, full: 2 };
 const FONT_IDS = FONTS.map((item) => item.id);
-const STREAMS = ['tiktok', 'kick', 'youtube'];
-const BACKDROPS = ['none', 'gta', 'fc', 'fortnite'];
 const TEXT_MODES = ['rotate', 'scroll', 'fixed'];
-const LOGO_POSITIONS = ['sus', 'mijloc', 'jos'];
 
 export const DEFAULT_TEXTS = [
   'LIVE PE TOATE PLATFORMELE',
@@ -116,25 +107,24 @@ function normalizeTexts(input) {
   return lines.length ? lines : [''];
 }
 
+function unit(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n * 1000) / 1000));
+}
+
 function normalizeLogo(input) {
   const src = input && typeof input === 'object' ? input : {};
   const raw = String(src.dataUrl || '').replace(/\s+/g, '');
   const dataUrl = /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(raw) && raw.length <= LOGO_PREVIEW_MAX ? raw : '';
+  const presetY = src.position === 'sus' ? 0.16 : src.position === 'jos' ? 0.82 : 0.4;
   return {
     dataUrl,
     opacity: num(src.opacity, 0.05, 0.8, 0.18),
-    size: Math.round(num(src.size, 80, 460, 220)),
-    position: oneOf(src.position, LOGO_POSITIONS, 'mijloc'),
+    size: Math.round(num(src.size, 64, 480, 180)),
+    x: unit(src.x, 0, 1, 0.5),
+    y: unit(src.y, 0, 1, presetY),
     pending: !dataUrl && flag(src.pending, false)
-  };
-}
-
-function normalizeScenes(input) {
-  const src = input && typeof input === 'object' ? input : {};
-  return {
-    start: flag(src.start, false),
-    pause: flag(src.pause, false),
-    ending: flag(src.ending, false)
   };
 }
 
@@ -166,11 +156,7 @@ export function normalizeVisual(version, input) {
     webcam: flag(src.webcam, true),
     textMode: oneOf(src.textMode, TEXT_MODES, 'rotate'),
     intro: flag(src.intro, false),
-    stream: oneOf(src.stream, STREAMS, 'tiktok'),
-    backdrop: oneOf(src.backdrop, BACKDROPS, 'none'),
-    package: oneOf(src.package, PACKAGES, 'basic'),
-    logo: normalizeLogo(src.logo),
-    scenes: normalizeScenes(src.scenes)
+    logo: normalizeLogo(src.logo)
   };
 }
 
@@ -200,27 +186,6 @@ export function contactErrors(contact) {
 
 export function fontById(id) {
   return FONTS.find((item) => item.id === id) || FONTS[0];
-}
-
-export function requiredPackage(visual) {
-  const clean = normalizeVisual(2, visual);
-  if (clean.scenes.start || clean.scenes.pause || clean.scenes.ending) return 'full';
-  if (clean.logo.dataUrl || clean.logo.pending || clean.intro || clean.textMode === 'scroll') return 'pro';
-  return 'basic';
-}
-
-export function resolvedPackage(visual) {
-  const clean = normalizeVisual(2, visual);
-  const need = requiredPackage(clean);
-  return PACKAGE_RANK[clean.package] >= PACKAGE_RANK[need] ? clean.package : need;
-}
-
-export function priceLabel(visual) {
-  return formatEuro(PACKAGE_PRICES[resolvedPackage(visual)].euros);
-}
-
-export function packageChoice(id) {
-  return PACKAGE_PRICES[oneOf(id, PACKAGES, 'basic')];
 }
 
 function sortify(value) {
@@ -306,6 +271,7 @@ export function decodeDesign(text) {
 export function linkVisual(visual) {
   const clean = normalizeVisual(2, visual);
   if (!clean.logo.dataUrl) return clean;
+  if (b64urlEncode(canonicalString(clean)).length <= 9000) return clean;
   return normalizeVisual(2, {
     ...clean,
     logo: { ...clean.logo, dataUrl: '', pending: true }
@@ -335,10 +301,7 @@ export function textCount(visual) {
   return normalizeVisual(2, visual).texts.map((item) => item.trim()).filter(Boolean).length;
 }
 
-const STREAM_LABEL = { tiktok: 'TikTok', kick: 'Kick', youtube: 'YouTube' };
 const MODE_LABEL = { rotate: 'Se rotesc', scroll: 'Derulare', fixed: 'Fix' };
-const BACKDROP_LABEL = { none: 'Fără', gta: 'Oraș (stil GTA)', fc: 'Teren (stil FC)', fortnite: 'Insulă (stil Fortnite)' };
-const SCENE_LABEL = { start: 'Starting soon', pause: 'Pauză', ending: 'Ending' };
 
 export function summaryRows(version, visual, contact) {
   const picture = version && typeof version === 'object' ? version : visual;
@@ -353,10 +316,8 @@ export function summaryRows(version, visual, contact) {
     clean.kick && `Kick ${clean.kick}`,
     clean.youtube && `YouTube ${clean.youtube}`
   ].filter(Boolean);
-  const scenes = ['start', 'pause', 'ending'].filter((key) => clean.scenes[key]).map((key) => SCENE_LABEL[key]);
-  const pack = PACKAGE_PRICES[resolvedPackage(clean)];
   const logo = clean.logo.dataUrl
-    ? `Da · ${Math.round(clean.logo.opacity * 100)}% · ${clean.logo.position}`
+    ? `Da · ${Math.round(clean.logo.opacity * 100)}% · ${clean.logo.size}px`
     : (clean.logo.pending ? 'Pe WhatsApp' : 'Nu');
   return [
     ['Versiune', 'V2 · Overlay live'],
@@ -365,7 +326,6 @@ export function summaryRows(version, visual, contact) {
     ['Discord', who.discord || '—'],
     ['Instagram', who.instagram || '—'],
     ['Platformă', who.platform],
-    ['Pachet', `${pack.label} · ${formatEuro(pack.euros)}`],
     ['Nume în bandă', `${clean.brand}${clean.suffix}`],
     ['Slogan', clean.tagline],
     ['Text site', clean.site],
@@ -377,17 +337,14 @@ export function summaryRows(version, visual, contact) {
     ['Fundal', clean.bg],
     ['Texte în bară', texts.join(' | ') || '—'],
     ['Mod texte', MODE_LABEL[clean.textMode]],
-    ['Platformă live', STREAM_LABEL[clean.stream]],
-    ['Fundal demo', BACKDROP_LABEL[clean.backdrop]],
     ['Rețele', socials.join(', ') || '—'],
     ['Logo', logo],
     ['Animație intrare', yesNo(clean.intro)],
-    ['Scene', scenes.join(', ') || '—'],
     ['Linii animate', yesNo(clean.glint)],
     ['Animație texte', yesNo(clean.motion)],
     ['Puls LIVE', yesNo(clean.pulse)],
     ['Alte cerințe', who.notes || '—'],
-    ['Preț', priceLabel(clean)],
+    ['Preț', PRICE_LABEL],
     ['Modificare ulterioară', EXTRA_LABEL]
   ];
 }

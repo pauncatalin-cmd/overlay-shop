@@ -118,7 +118,7 @@ test('logo-ul mare nu blochează comanda, iar linkul de design se păstrează', 
   assert.equal(created.status, 200);
   const made = await created.json();
   assert.equal(made.logoStored, false);
-  assert.equal(made.price, '25,00 €');
+  assert.equal(made.price, '15,00 €');
   assert.equal(made.designUrl, '');
   const list = await handleOrders(new Request('http://overlay.test/api/orders?route=list', {
     method: 'POST',

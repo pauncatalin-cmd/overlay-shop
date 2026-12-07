@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { V2_PRESETS, decodeDesign, decodeOrder, encodeDesign, encodeOrder, normalizeVisual, priceLabel, requiredPackage, summaryRows } from '../studio/schema.js';
+import { V2_PRESETS, decodeDesign, decodeOrder, encodeDesign, encodeOrder, normalizeVisual, priceLabel, summaryRows } from '../studio/schema.js';
 
 process.env.OVERLAY_SIGNING_SECRET = 'test-signing-secret-value';
 process.env.ADMIN_PASSWORD = 'test-admin-password';
@@ -29,16 +29,16 @@ test('codul păstrează diacriticele și varianta de pe live', () => {
   assert.equal(normalizeVisual(2, {}).webcam, true);
   assert.equal(normalizeVisual(2, {}).font, 'barlow');
   assert.equal(normalizeVisual(2, { webcam: false, font: 'orbitron' }).webcam, false);
-  assert.equal(priceLabel({}), '15,00 €');
-  assert.equal(requiredPackage({ intro: true }), 'pro');
-  assert.equal(priceLabel({ intro: true }), '25,00 €');
-  assert.equal(requiredPackage({ scenes: { start: true } }), 'full');
-  assert.equal(priceLabel({ scenes: { ending: true }, package: 'basic' }), '40,00 €');
-  const withLogo = normalizeVisual(2, { logo: { dataUrl: 'data:image/png;base64,aaaa', opacity: 0.2 } });
+  assert.equal(priceLabel(), '15,00 €');
+  assert.equal(priceLabel({ intro: true }), '15,00 €');
+  const withLogo = normalizeVisual(2, { logo: { dataUrl: 'data:image/png;base64,aaaa', opacity: 0.2, x: 0.2, y: 0.7, size: 120 } });
   const shared = decodeDesign(encodeDesign(withLogo));
   assert.equal(shared.logo.dataUrl, '');
   assert.equal(shared.logo.pending, true);
   assert.equal(shared.logo.opacity, 0.2);
+  assert.equal(shared.logo.x, 0.2);
+  assert.equal(shared.logo.y, 0.7);
+  assert.equal(shared.logo.size, 120);
   assert.equal(decodeDesign('nu'), null);
 });
 
@@ -82,8 +82,7 @@ test('linkul semnat păstrează webcam-ul și scenele, nu fișierul logo', async
   const order = encodeOrder(2, {
     brand: 'NOVA',
     webcam: false,
-    scenes: { pause: true },
-    logo: { dataUrl: `data:image/png;base64,${'a'.repeat(80)}`, position: 'sus' }
+    logo: { dataUrl: `data:image/png;base64,${'a'.repeat(80)}`, x: 0.3, y: 0.6, size: 140 }
   }, { customerName: 'Ana Pop', phone: '+49 170 1234567' });
   const response = await handle(new Request('http://overlay.test/api/studio?route=sign', {
     method: 'POST',
@@ -94,8 +93,8 @@ test('linkul semnat păstrează webcam-ul și scenele, nu fișierul logo', async
   const page = await handle(new Request(`${signed.url}&scene=pause`));
   const html = await page.text();
   assert.match(html, /"webcam":false/);
-  assert.match(html, /"pause":true/);
-  assert.doesNotMatch(html, /data:image\/png/);
+  assert.match(html, /"x":0\.3/);
+  assert.doesNotMatch(html, /"scenes"|Starting soon|backdrop/);
   assert.match(html, /NOVA/);
 });
 

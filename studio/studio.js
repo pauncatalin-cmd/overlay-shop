@@ -4,7 +4,6 @@ import {
   FONTS,
   LOGO_ORDER_MAX,
   LOGO_PREVIEW_MAX,
-  PACKAGE_PRICES,
   PRICE_LABEL,
   V2_PRESETS,
   WHATSAPP_NUMBER,
@@ -14,13 +13,9 @@ import {
   defaultVisual,
   encodeDesign,
   fontById,
-  formatEuro,
   normalizeContact,
   normalizeVisual,
   orderVisual,
-  priceLabel,
-  requiredPackage,
-  resolvedPackage,
   summaryRows,
   textCount,
   themeLabel
@@ -29,7 +24,6 @@ import { API_ORIGIN } from './public-config.js';
 
 const STEPS = ['Stil', 'Culori', 'Texte', 'Zonă', 'Efecte', 'Contact și comandă'];
 const STORAGE_KEY = 'kip-studio-v2';
-const PACK_RANK = { basic: 0, pro: 1, full: 2 };
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -47,7 +41,7 @@ function setPath(root, path, value) {
   cur[bits.at(-1)] = value;
 }
 
-const state = { visual: defaultVisual(2), contact: defaultContact(), step: 0, sceneView: '' };
+const state = { visual: defaultVisual(2), contact: defaultContact(), step: 0 };
 let showErrors = false;
 let replayIntro = false;
 
@@ -78,7 +72,7 @@ function load() {
 load();
 
 const studio = document.getElementById('studio');
-studio.innerHTML = `<div class="layout"><section class="panel"><p class="step-kicker" data-kicker tabindex="-1"></p><div class="progress" data-progress></div><div data-step></div><div class="wizard-nav" data-nav></div></section><aside class="panel preview-wrap" id="previewCol"><div class="preview-heading"><p class="eyebrow">Preview</p><span class="preview-status">WATERMARK</span></div><h2>Același renderer, la scară.</h2><p class="panel-note">Emblema și WATERMARK apar doar în preview. Linkul de după plată este curat. Fără webcam, zona de jos cu site-ul dispare și banda coboară la chat.</p><div class="phone-shell"><div class="preview"><iframe id="previewFrame" title="Previzualizare overlay" scrolling="no"></iframe></div></div><div class="preview-tools"><div class="scene-switch" data-scenes hidden></div><label class="tool-field"><span>Fundal demo</span><select data-bind="visual.backdrop"><option value="none">Fără</option><option value="gta">Oraș (stil GTA)</option><option value="fc">Teren (stil FC)</option><option value="fortnite">Insulă (stil Fortnite)</option></select></label><p class="tool-note">Hașura din preview e interfața platformei. Conturul auriu e chatul. Fundalul demo nu intră în linkul pentru OBS.</p><div class="tool-actions"><button type="button" class="btn ghost" data-action="download-png">Descarcă PNG</button><button type="button" class="btn ghost" data-action="reset">Resetează</button></div><p class="mini-price"><span data-price-name>Basic</span> · <strong data-price>${PRICE_LABEL}</strong></p></div><div class="price-box"><div class="price-row"><span data-price-name>Basic</span><strong data-price>${PRICE_LABEL}</strong></div><div class="price-info">Prețul ține de pachet. Modificarea ulterioară este ${EXTRA_LABEL}.</div></div><p class="notice" data-notice></p></aside></div>`;
+studio.innerHTML = `<div class="layout"><section class="panel"><p class="step-kicker" data-kicker tabindex="-1"></p><div class="progress" data-progress></div><div data-step></div><div class="wizard-nav" data-nav></div></section><aside class="panel preview-wrap" id="previewCol"><div class="preview-heading"><p class="eyebrow">Preview</p><span class="preview-status">WATERMARK</span></div><h2>Același renderer, la scară.</h2><p class="panel-note">Emblema și WATERMARK apar doar în preview, în zona dintre bandă și linia de chat. Fără webcam, banda coboară pe linia aceea, iar zona cu emblema dispare.</p><div class="phone-shell"><div class="preview"><iframe id="previewFrame" title="Previzualizare overlay" scrolling="no"></iframe></div></div><div class="preview-tools"><div class="tool-actions"><button type="button" class="btn ghost" data-action="download-png">Descarcă PNG</button><button type="button" class="btn ghost" data-action="reset">Resetează</button></div><p class="mini-price"><strong>${PRICE_LABEL}</strong></p></div><div class="price-box"><div class="price-row"><span>Preț overlay</span><strong>${PRICE_LABEL}</strong></div><div class="price-info">Un singur preț, 1080 × 1920. Modificarea ulterioară este ${EXTRA_LABEL}.</div></div><p class="notice" data-notice></p></aside></div>`;
 
 const kicker = studio.querySelector('[data-kicker]');
 const progress = studio.querySelector('[data-progress]');
@@ -96,17 +90,11 @@ function persist() {
 function visualNow() {
   return normalizeVisual(2, state.visual);
 }
-function raisePackage(visual) {
-  const need = requiredPackage(visual);
-  if (PACK_RANK[visual.package] < PACK_RANK[need]) visual.package = need;
-  return visual;
-}
 function pushPreview() {
   frame.contentWindow?.postMessage({
     type: 'kip-preview',
     version: 2,
     visual: visualNow(),
-    scene: state.sceneView || '',
     replayIntro
   }, location.origin);
   replayIntro = false;
@@ -121,28 +109,17 @@ function designUrl() {
   url.hash = '';
   return url.toString();
 }
-function sceneNames(visual) {
-  return [
-    visual.scenes.start && 'Starting soon',
-    visual.scenes.pause && 'Pauză',
-    visual.scenes.ending && 'Ending'
-  ].filter(Boolean);
-}
 function whatsAppText(visual, id, logoStored) {
-  const pack = PACKAGE_PRICES[resolvedPackage(visual)];
   const lines = [
     'Salut! Doresc overlay-ul de pe live.',
     id ? `Comandă: ${id}` : 'Comandă neconfirmată',
-    `Pachet: ${pack.label} · ${formatEuro(pack.euros)}`,
+    `Preț: ${PRICE_LABEL}`,
     `Temă: ${themeLabel(visual)}`,
     `Font: ${fontById(visual.font).label}`,
     `Webcam: ${visual.webcam ? 'da' : 'nu'}`,
-    `Platformă live: ${visual.stream}`,
     `Texte: ${textCount(visual)} · ${visual.textMode}`,
     `Link design: ${designUrl()}`
   ];
-  const scenes = sceneNames(visual);
-  if (scenes.length) lines.push(`Scene: ${scenes.join(', ')}`);
   if (visual.logo.dataUrl || visual.logo.pending) {
     lines.push(logoStored
       ? 'Logo: este salvat în comandă.'
@@ -172,13 +149,6 @@ function sync() {
   studio.querySelectorAll('[data-font]').forEach((node) => node.classList.toggle('is-on', node.dataset.font === state.visual.font));
   studio.querySelectorAll('[data-webcam]').forEach((node) => node.classList.toggle('is-on', (node.dataset.webcam === '1') === state.visual.webcam));
   studio.querySelectorAll('[data-mode]').forEach((node) => node.classList.toggle('is-on', node.dataset.mode === state.visual.textMode));
-  studio.querySelectorAll('[data-stream]').forEach((node) => node.classList.toggle('is-on', node.dataset.stream === state.visual.stream));
-  studio.querySelectorAll('[data-logo-pos]').forEach((node) => node.classList.toggle('is-on', node.dataset.logoPos === state.visual.logo.position));
-  const packId = resolvedPackage(state.visual);
-  studio.querySelectorAll('[data-package]').forEach((node) => node.classList.toggle('is-on', node.dataset.package === packId));
-  const pack = PACKAGE_PRICES[packId];
-  studio.querySelectorAll('[data-price]').forEach((node) => { node.textContent = formatEuro(pack.euros); });
-  studio.querySelectorAll('[data-price-name]').forEach((node) => { node.textContent = pack.label; });
   const opacityLabel = studio.querySelector('[data-opacity-label]');
   if (opacityLabel) opacityLabel.textContent = `${Math.round(state.visual.logo.opacity * 100)}%`;
   const logoPreview = studio.querySelector('[data-logo-preview]');
@@ -199,16 +169,6 @@ function sync() {
     const short = link.length > 68 ? `${link.slice(0, 46)}…` : link;
     summary.innerHTML = `<dl class="summary">${rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}<div><dt>Link design</dt><dd>${esc(short)}</dd></div></dl>`;
   }
-  const sceneHost = studio.querySelector('[data-scenes]');
-  if (sceneHost) {
-    const items = [['', 'Live']];
-    if (state.visual.scenes.start) items.push(['start', 'Starting soon']);
-    if (state.visual.scenes.pause) items.push(['pause', 'Pauză']);
-    if (state.visual.scenes.ending) items.push(['ending', 'Ending']);
-    if (!items.some(([id]) => id === state.sceneView)) state.sceneView = '';
-    sceneHost.hidden = items.length < 2;
-    sceneHost.innerHTML = items.map(([id, label]) => `<button type="button" class="btn ghost ${state.sceneView === id ? 'is-on' : ''}" data-scene-view="${esc(id)}">${esc(label)}</button>`).join('');
-  }
   const errors = contactErrors(state.contact);
   for (const key of ['customerName', 'phone']) {
     const node = studio.querySelector(`[data-error="${key}"]`);
@@ -221,7 +181,7 @@ function sync() {
   if (showErrors && !errors.customerName && !errors.phone && notice.textContent.startsWith('Completează')) notice.textContent = '';
 }
 function commit() {
-  state.visual = raisePackage(visualNow());
+  state.visual = visualNow();
   state.contact = normalizeContact(state.contact);
   persist();
   sync();
@@ -240,19 +200,15 @@ function stepHtml() {
   if (state.step === 2) {
     const fields = state.visual.texts.map((value, index) => `<div class="text-row"><div class="field"><label for="text-${index}">Text ${index + 1}</label><input id="text-${index}" data-bind="visual.texts.${index}" maxlength="64" value="${esc(value)}"></div>${state.visual.texts.length > 1 ? `<button type="button" class="btn ghost" data-action="remove-text" data-index="${index}">Șterge</button>` : ''}</div>`).join('');
     const add = state.visual.texts.length < 12 ? `<button type="button" class="btn ghost" data-action="add-text">+ Adaugă text</button>` : '';
-    return `<h2>Textele din bară.</h2><p class="panel-note">Fix ține primul text. Se rotesc e varianta de pe live, în Basic. Derularea e în Pro.</p>${choiceButtons('data-mode', state.visual.textMode, [['fixed', 'Fix'], ['rotate', 'Se rotesc'], ['scroll', 'Derulare']])}<div class="text-list">${fields}</div>${add}`;
+    return `<h2>Textele din bară.</h2><p class="panel-note">Fix ține primul text. Se rotesc e varianta de pe live. Derularea rămâne în aceeași bandă.</p>${choiceButtons('data-mode', state.visual.textMode, [['fixed', 'Fix'], ['rotate', 'Se rotesc'], ['scroll', 'Derulare']])}<div class="text-list">${fields}</div>${add}`;
   }
   if (state.step === 3) {
-    return `<h2>Zona, platforma și logo-ul.</h2><p class="panel-note">Platforma schimbă în preview unde stă chatul și ce acoperă aplicația. Handle-urile apar în bandă, lângă iconițe.</p><div class="section-title">Platforma live</div>${choiceButtons('data-stream', state.visual.stream, [['tiktok', 'TikTok'], ['kick', 'Kick'], ['youtube', 'YouTube']])}<div class="section-title">Conturi</div><div class="grid2"><div class="field"><label for="tiktok">TikTok</label><input id="tiktok" data-bind="visual.tiktok" maxlength="32"></div><div class="field"><label for="instagram-handle">Instagram</label><input id="instagram-handle" data-bind="visual.instagram" maxlength="32"></div><div class="field"><label for="discord-handle">Discord</label><input id="discord-handle" data-bind="visual.discord" maxlength="32"></div><div class="field"><label for="kick">Kick</label><input id="kick" data-bind="visual.kick" maxlength="32"></div><div class="field"><label for="youtube">YouTube</label><input id="youtube" data-bind="visual.youtube" maxlength="32"></div></div><div class="section-title">Logo în chat</div><div class="field"><label for="logo-file">Imagine</label><input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" class="btn ghost" data-action="pick-logo">Alege imaginea</button><p class="panel-note" data-logo-file>PNG, JPEG sau WebP. Stă în chat, semi-transparent, ca să se citească mesajele. Implicit 18%. Logo-ul e în Pro.</p></div><img class="logo-preview" data-logo-preview alt="" hidden><div class="field"><label for="logo-opacity">Opacitate <span data-opacity-label></span></label><input id="logo-opacity" type="range" min="0.05" max="0.8" step="0.01" data-bind="visual.logo.opacity"></div><div class="field"><label for="logo-size">Mărime</label><input id="logo-size" type="range" min="80" max="460" step="2" data-bind="visual.logo.size"></div><div class="section-title">Poziție</div>${choiceButtons('data-logo-pos', state.visual.logo.position, [['sus', 'Sus'], ['mijloc', 'Mijloc'], ['jos', 'Jos']])}<button type="button" class="btn ghost" data-action="remove-logo">Scoate logo-ul</button><p class="panel-note" data-logo-note></p>`;
+    return `<h2>Zona și logo-ul.</h2><p class="panel-note">Handle-urile intră în bandă, pe rând, ca pe live. Logo-ul se trage direct în zona de chat din preview.</p><div class="section-title">Conturi</div><div class="grid2"><div class="field"><label for="tiktok">TikTok</label><input id="tiktok" data-bind="visual.tiktok" maxlength="32"></div><div class="field"><label for="instagram-handle">Instagram</label><input id="instagram-handle" data-bind="visual.instagram" maxlength="32"></div><div class="field"><label for="discord-handle">Discord</label><input id="discord-handle" data-bind="visual.discord" maxlength="32"></div><div class="field"><label for="kick">Kick</label><input id="kick" data-bind="visual.kick" maxlength="32"></div><div class="field"><label for="youtube">YouTube</label><input id="youtube" data-bind="visual.youtube" maxlength="32"></div></div><div class="section-title">Logo în chat</div><div class="field"><label for="logo-file">Imagine</label><input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" class="btn ghost" data-action="pick-logo">Alege imaginea</button><p class="panel-note" data-logo-file>PNG, JPEG sau WebP. Apare în chat, la 18%. Trage-l cu mouse-ul sau degetul. Colțul auriu îl mărește. Conturul se vede doar cât e selectat.</p></div><img class="logo-preview" data-logo-preview alt="" hidden><div class="field"><label for="logo-opacity">Opacitate <span data-opacity-label></span></label><input id="logo-opacity" type="range" min="0.05" max="0.8" step="0.01" data-bind="visual.logo.opacity"></div><div class="field"><label for="logo-size">Mărime</label><input id="logo-size" type="range" min="64" max="480" step="2" data-bind="visual.logo.size"></div><button type="button" class="btn ghost" data-action="remove-logo">Scoate logo-ul</button><p class="panel-note" data-logo-note></p>`;
   }
   if (state.step === 4) {
-    return `<h2>Efectele și scenele.</h2><div class="checks"><label class="check"><input type="checkbox" data-bind="visual.glint"><span>Linii animate cyan și portocaliu</span></label><label class="check"><input type="checkbox" data-bind="visual.motion"><span>Animație la schimbarea textului</span></label><label class="check"><input type="checkbox" data-bind="visual.pulse"><span>Puls pe bulina LIVE</span></label><label class="check"><input type="checkbox" data-bind="visual.intro"><span>Animație de intrare pentru bandă și logo (Pro)</span></label></div><div class="section-title">Scene extra (Full)</div><div class="checks"><label class="check"><input type="checkbox" data-bind="visual.scenes.start"><span>Starting soon</span></label><label class="check"><input type="checkbox" data-bind="visual.scenes.pause"><span>Pauză</span></label><label class="check"><input type="checkbox" data-bind="visual.scenes.ending"><span>Ending</span></label></div><p class="panel-note">Scenele se văd din butoanele de deasupra preview-ului și primesc link curat după plată. Pachetul minim se actualizează singur.</p>`;
+    return `<h2>Efectele.</h2><div class="checks"><label class="check"><input type="checkbox" data-bind="visual.glint"><span>Linii animate cyan și portocaliu</span></label><label class="check"><input type="checkbox" data-bind="visual.motion"><span>Animație la schimbarea textului</span></label><label class="check"><input type="checkbox" data-bind="visual.pulse"><span>Puls pe bulina LIVE</span></label><label class="check"><input type="checkbox" data-bind="visual.intro"><span>Animație de intrare pentru bandă</span></label></div>`;
   }
-  const packs = ['basic', 'pro', 'full'].map((id) => {
-    const item = PACKAGE_PRICES[id];
-    return `<button type="button" class="btn ghost pack" data-package="${id}"><strong>${esc(item.label)}</strong><em>${esc(formatEuro(item.euros))}</em><span>${esc(item.blurb)}</span></button>`;
-  }).join('');
-  return `<h2>Contact și comandă.</h2><p class="panel-note">Numele și telefonul sunt obligatorii. Basic e overlay-ul, Pro adaugă logo și animații, Full adaugă scenele. O modificare după livrare costă ${EXTRA_LABEL}.</p><div class="pack-grid">${packs}</div><div class="grid2"><div class="field"><label for="customer">Numele tău</label><input id="customer" data-bind="contact.customerName" maxlength="40" autocomplete="name"><p class="field-error" data-error="customerName" hidden></p></div><div class="field"><label for="phone">Telefon</label><input id="phone" data-bind="contact.phone" maxlength="24" autocomplete="tel" inputmode="tel"><p class="field-error" data-error="phone" hidden></p></div><div class="field"><label for="discord-contact">Discord</label><input id="discord-contact" data-bind="contact.discord" maxlength="32" placeholder="Exemplu: @username"></div><div class="field"><label for="instagram">Instagram</label><input id="instagram" data-bind="contact.instagram" maxlength="32" placeholder="Exemplu: @username"></div></div><div class="field"><label for="platform">Programul de live</label><select id="platform" data-bind="contact.platform"><option>TikTok Live Studio</option><option>OBS Studio</option></select></div><div class="field"><label for="notes">Alte cerințe</label><textarea id="notes" data-bind="contact.notes" maxlength="400" placeholder="Descrie orice modificare sau idee specială."></textarea></div><div class="section-title">Rezumat</div><div data-summary></div><div class="actions"><button type="button" class="btn primary" data-action="order">Trimite cererea pe WhatsApp</button><button type="button" class="btn ghost" data-action="copy-design">Copiază linkul</button><button type="button" class="btn ghost" data-action="download-png">Descarcă PNG</button><button type="button" class="btn ghost" data-action="reset">Resetează</button></div><p class="panel-note">Comanda primește un număr scurt când salvarea e disponibilă. Dacă nu e, WhatsApp se deschide cu mesajul și linkul de design. Linkul de Browser Source, fără watermark, îl primești după plată.</p>`;
+  return `<h2>Contact și comandă.</h2><p class="panel-note">Numele și telefonul sunt obligatorii. Prețul este ${PRICE_LABEL}. O modificare după livrare costă ${EXTRA_LABEL}.</p><div class="grid2"><div class="field"><label for="customer">Numele tău</label><input id="customer" data-bind="contact.customerName" maxlength="40" autocomplete="name"><p class="field-error" data-error="customerName" hidden></p></div><div class="field"><label for="phone">Telefon</label><input id="phone" data-bind="contact.phone" maxlength="24" autocomplete="tel" inputmode="tel"><p class="field-error" data-error="phone" hidden></p></div><div class="field"><label for="discord-contact">Discord</label><input id="discord-contact" data-bind="contact.discord" maxlength="32" placeholder="Exemplu: @username"></div><div class="field"><label for="instagram">Instagram</label><input id="instagram" data-bind="contact.instagram" maxlength="32" placeholder="Exemplu: @username"></div></div><div class="field"><label for="platform">Programul de live</label><select id="platform" data-bind="contact.platform"><option>TikTok Live Studio</option><option>OBS Studio</option></select></div><div class="field"><label for="notes">Alte cerințe</label><textarea id="notes" data-bind="contact.notes" maxlength="400" placeholder="Descrie orice modificare sau idee specială."></textarea></div><div class="section-title">Rezumat</div><div data-summary></div><div class="actions"><button type="button" class="btn primary" data-action="order">Trimite cererea pe WhatsApp</button><button type="button" class="btn ghost" data-action="copy-design">Copiază linkul</button><button type="button" class="btn ghost" data-action="download-png">Descarcă PNG</button><button type="button" class="btn ghost" data-action="reset">Resetează</button></div><p class="panel-note">Comanda primește un număr scurt când salvarea e disponibilă. Dacă nu e, WhatsApp se deschide cu mesajul și linkul de design. Linkul de Browser Source, fără watermark, îl primești după plată.</p>`;
 }
 function renderStep() {
   kicker.textContent = `Pasul ${state.step + 1} din ${STEPS.length} · ${STEPS[state.step]}`;
@@ -352,37 +308,6 @@ studio.addEventListener('click', async (event) => {
     commit();
     return;
   }
-  const stream = event.target.closest('[data-stream]');
-  if (stream) {
-    state.visual.stream = stream.dataset.stream;
-    commit();
-    return;
-  }
-  const logoPos = event.target.closest('[data-logo-pos]');
-  if (logoPos) {
-    state.visual.logo = { ...state.visual.logo, position: logoPos.dataset.logoPos };
-    commit();
-    return;
-  }
-  const pack = event.target.closest('[data-package]');
-  if (pack) {
-    const need = requiredPackage(state.visual);
-    if (PACK_RANK[pack.dataset.package] < PACK_RANK[need]) {
-      notice.textContent = 'Logo-ul, derularea, animația de intrare sau scenele țin pachetul mai sus. Poți alege un pachet mai mare, nu mai mic.';
-      return;
-    }
-    state.visual.package = pack.dataset.package;
-    commit();
-    return;
-  }
-  const sceneView = event.target.closest('[data-scene-view]');
-  if (sceneView) {
-    state.sceneView = sceneView.dataset.sceneView || '';
-    if (state.sceneView) replayIntro = state.visual.intro;
-    sync();
-    pushPreview();
-    return;
-  }
   const jump = event.target.closest('[data-go]');
   if (jump) {
     go(Number(jump.dataset.go));
@@ -436,7 +361,6 @@ studio.addEventListener('click', async (event) => {
     state.visual = defaultVisual(2);
     state.contact = defaultContact();
     state.step = 0;
-    state.sceneView = '';
     showErrors = false;
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignoră */ }
     const clean = new URL(location.href);
@@ -484,6 +408,20 @@ studio.addEventListener('click', async (event) => {
 frame.addEventListener('load', pushPreview);
 window.addEventListener('message', (event) => {
   if (event.origin !== location.origin) return;
+  if (event.data?.type === 'kip-logo' && event.data.logo) {
+    const next = event.data.logo;
+    state.visual.logo = {
+      ...state.visual.logo,
+      x: next.x,
+      y: next.y,
+      size: next.size
+    };
+    state.visual = visualNow();
+    persist();
+    const size = studio.querySelector('#logo-size');
+    if (size && size !== document.activeElement) size.value = String(state.visual.logo.size);
+    return;
+  }
   if (event.data?.type === 'kip-preview-ready') pushPreview();
   if (event.data?.type === 'kip-png') {
     if (!event.data.dataUrl) {
