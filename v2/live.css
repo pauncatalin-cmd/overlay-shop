@@ -1,3 +1,4 @@
+@import url(fonts.css?v=20261207-layout);
 @font-face {
   font-family: 'Barlow';
   font-style: normal;
@@ -128,3 +129,24 @@
 html.kip-no-glint .glint{display:none!important}
 html.kip-no-motion .promo,html.kip-no-motion .promo strong,html.kip-no-motion .promo img,html.kip-no-motion .dot,html.kip-no-motion .glint{animation:none!important}
 html.kip-no-pulse .dot{animation:none!important}
+
+.brand,.promo strong{font-family:var(--display,'Barlow Condensed'),Impact,sans-serif}
+.brand{max-width:46%}
+.promo.is-scroll strong{display:inline-block;text-overflow:clip;animation:ticker 14s linear infinite}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+html.kip-no-motion .promo.is-scroll strong{animation:none}
+html.kip-no-cam{--band-top:1291px;--capture-height:0px}
+html.kip-no-cam .lower{top:var(--band-top)}
+html.kip-no-cam .wm{display:none!important}
+.chat-logo{position:absolute;z-index:6;width:180px;touch-action:none;cursor:grab}
+.chat-logo[hidden]{display:none!important}
+.chat-logo img{display:block;width:100%;height:auto;opacity:var(--logo-opacity,.18);pointer-events:none}
+.chat-logo .logo-handle{display:none;position:absolute;right:-7px;bottom:-7px;width:16px;height:16px;background:#ffd34f;border-radius:2px;cursor:nwse-resize}
+.chat-logo.is-on{outline:1px dashed #ffd34f;outline-offset:5px}
+.chat-logo.is-on .logo-handle{display:block}
+html:not([data-public-preview="1"]) .chat-logo{pointer-events:none;cursor:default}
+html:not([data-public-preview="1"]) .chat-logo.is-on{outline:none}
+html:not([data-public-preview="1"]) .logo-handle{display:none!important}
+.scene.is-intro .band{animation:fadeIn .7s ease both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.scene.is-intro .band,.promo.is-scroll strong{animation:none!important}}

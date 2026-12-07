@@ -17,7 +17,9 @@ const types = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.jpg': 'image/jpeg',
-  '.webp': 'image/webp'
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf'
 };
 
 if (!process.env.OVERLAY_SIGNING_SECRET || !process.env.ADMIN_PASSWORD) {

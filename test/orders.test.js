@@ -103,9 +103,56 @@ test('lipsa numelui și depășirea ratei sunt respinse', async () => {
   assert.equal(limited.status, 429);
 });
 
+test('logo-ul mare nu blochează comanda, iar linkul de design se păstrează', async () => {
+  resetOrderStore();
+  const huge = `data:image/png;base64,${'A'.repeat(30000)}`;
+  const created = await handleOrders(new Request('http://overlay.test/api/orders', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.30' },
+    body: JSON.stringify({
+      visual: { brand: 'LOGO', logo: { dataUrl: huge }, webcam: false, intro: true },
+      contact: { customerName: 'TEST Ana', phone: '+49 170 1234567' },
+      designUrl: 'javascript:alert(1)'
+    })
+  }));
+  assert.equal(created.status, 200);
+  const made = await created.json();
+  assert.equal(made.logoStored, false);
+  assert.equal(made.price, '15,00 €');
+  assert.equal(made.designUrl, '');
+  const list = await handleOrders(new Request('http://overlay.test/api/orders?route=list', {
+    method: 'POST',
+    body: JSON.stringify({ password: 'test-admin-password' })
+  }));
+  const order = (await list.json()).orders[0];
+  assert.equal(order.visual.logo.pending, true);
+  assert.equal(order.visual.logo.dataUrl, '');
+  assert.equal(order.visual.webcam, false);
+  assert.equal(order.designUrl, '');
+
+  const withLink = await handleOrders(new Request('http://overlay.test/api/orders', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.31' },
+    body: JSON.stringify({
+      visual: { brand: 'LINK', texts: ['UNUL'] },
+      contact: { customerName: 'TEST Ion', phone: '+49 170 7654321' },
+      designUrl: 'https://pauncatalin-cmd.github.io/overlay-shop/?d=abc'
+    })
+  }));
+  const linked = await withLink.json();
+  assert.equal(linked.designUrl, 'https://pauncatalin-cmd.github.io/overlay-shop/?d=abc');
+  assert.equal(linked.price, '15,00 €');
+});
+
 test('pagina publică nu mai arată codul, reclamele sau rotația', () => {
   const studio = readFileSync('studio/studio.js', 'utf8');
   const live = readFileSync('v2/live.js', 'utf8');
   assert.doesNotMatch(studio, /Copiază mesajul|Rotește telefonul|Reclame YST|encodeOrder/);
   assert.doesNotMatch(live, /TIKSTAGE|YST · MODURI|sponsors/);
+  const banner = readFileSync('promo/banner.html', 'utf8');
+  assert.match(banner, /Vrei overlay ca al meu\?/);
+  assert.match(banner, /Îți faci unul în 2 minute/);
+  assert.match(banner, /1920×200/);
+  assert.match(banner, /1080×300/);
+  assert.match(banner, /layout=tall/);
 });

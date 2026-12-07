@@ -18,6 +18,8 @@
 .status-row,.edit-grid{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .status-row .btn,.edit-grid .btn{width:auto}
 .demo-banner{border:1px solid #ffd34f55;background:#1b1d12;color:#f6f3e9;padding:10px 12px;margin:0 0 12px;font-size:13px}
+.order-code{display:block;margin-top:8px;padding:10px;background:#080c0d;border:1px solid #ffffff20;color:#ffd34f;font:12px/1.45 ui-monospace,monospace;word-break:break-all}
+.order-code a{color:inherit}
 .admin-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.8fr);gap:18px}
 @media(max-width:800px){.admin-layout{grid-template-columns:1fr}}
 </style>
@@ -145,7 +147,9 @@ function renderSelected() {
   const label = STATUS.find((item) => item[0] === order.status)?.[1] || order.status;
   $('selected-title').textContent = order.id;
   $('selected-note').textContent = `${when} · ${label} · ${order.theme} · ${order.textCount} texte · ${order.price}`;
-  $('summary').innerHTML = `<dl class="summary">${order.summary.map(([name, value]) => `<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
+  const design = order.designUrl ? `<p class="panel-note">Link design</p><p class="order-code"><a href="${esc(order.designUrl)}">${esc(order.designUrl)}</a></p>` : '';
+  const logo = order.visual.logo?.dataUrl ? `<img alt="Logo din comandă" src="${esc(order.visual.logo.dataUrl)}" style="width:96px;height:96px;object-fit:contain;background:#080c0d;border:1px solid #ffffff20">` : '';
+  $('summary').innerHTML = `<dl class="summary">${order.summary.map(([name, value]) => `<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${design}${logo}`;
   $('status-row').innerHTML = STATUS.map(([value, name]) => `<button type="button" class="btn ${order.status === value ? 'primary' : 'ghost'}" data-status="${value}">${name}</button>`).join('');
   $('brand').value = order.visual.brand;
   $('suffix').value = order.visual.suffix;
@@ -230,11 +234,14 @@ $('make').addEventListener('click', async () => {
   try {
     const data = await post('sign', { id: order.id });
     $('url').hidden = false;
-    $('url').textContent = data.url;
+    $('url').innerHTML = `<a href="${esc(data.url)}">${esc(data.url)}</a>`;
     $('copy').hidden = false;
     $('copy').dataset.url = data.url;
     showPreview(order, data.url);
-    $('notice').textContent = `Linkul curat pentru ${order.id} este gata.`;
+    const logoNote = order.visual.logo?.dataUrl
+      ? ' Logo-ul rămâne în comandă; linkul curat nu include fișierul.'
+      : (order.visual.logo?.pending ? ' Logo-ul trebuie cerut pe WhatsApp.' : '');
+    $('notice').textContent = `Linkul curat pentru ${order.id} este gata.${logoNote}`;
   } catch (error) {
     $('notice').textContent = error.message;
   }
