@@ -112,7 +112,7 @@ test('linkul semnat nu conține watermark-ul public', async () => {
   assert.match(html, /data-public-preview="0"/);
   assert.match(html, /live\.css/);
   assert.doesNotMatch(html, /updateOverlayPreview|v1\/overlay|TIKSTAGE|Reclame YST/);
-  assert.doesNotMatch(html, /class="wm"|<span>WATERMARK<\/span>/);
+  assert.doesNotMatch(html, /class="wm"|class="preview-mark"|<span>WATERMARK<\/span>/);
   assert.doesNotMatch(html, /Ana Pop|secret-note/);
   const url = new URL(signed.url);
   assert.equal(url.searchParams.get('v'), '2');
@@ -147,6 +147,13 @@ test('preview-urile publice au emblema și WATERMARK', () => {
   assert.match(source, /data-public-preview="1"/);
   assert.match(source, /kip-emblem\.png/);
   assert.match(source, /WATERMARK/);
+  assert.match(source, /class="preview-mark"/);
+  const css = readFileSync('v2/live.css', 'utf8');
+  const js = readFileSync('v2/live.js', 'utf8');
+  assert.match(css, /font-size%3D%2286/);
+  assert.match(css, /KIPZONE\.RO%20%C2%B7%20PREVIEW/);
+  assert.match(js, /800 86px Arial/);
+  assert.doesNotMatch(js, /searchParams/);
 });
 
 test('linkul ?c= sau doar codul se citește cu decodorul din studio și se semnează fără Upstash', async () => {
@@ -190,7 +197,7 @@ test('linkul ?c= sau doar codul se citește cu decodorul din studio și se semne
   assert.equal(page.status, 200);
   assert.match(html, /NOVA/);
   assert.match(html, /data:image\/png;base64,a{80}/);
-  assert.doesNotMatch(html, /class="wm"|<span>WATERMARK<\/span>/);
+  assert.doesNotMatch(html, /class="wm"|class="preview-mark"|<span>WATERMARK<\/span>/);
 });
 
 test('pagina /admin/ are caseta de link și README-ul spune cum se publică', () => {
