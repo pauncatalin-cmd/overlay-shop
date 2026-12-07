@@ -23,7 +23,7 @@ import {
   summaryRows,
   textCount,
   themeLabel
-} from './schema.js?v=20261207-zoom';
+} from './schema.js?v=20261207-mare';
 import { API_ORIGIN } from './public-config.js';
 
 const STEPS = ['Stil', 'Culori', 'Texte', 'Zonă', 'Efecte', 'Contact și comandă'];
@@ -85,7 +85,7 @@ let designLink = '';
 let designToken = 0;
 
 const studio = document.getElementById('studio');
-studio.innerHTML = `<div class="layout"><section class="panel"><p class="step-kicker" data-kicker tabindex="-1"></p><div class="progress" data-progress></div><div data-step></div><div class="wizard-nav" data-nav></div></section><aside class="panel preview-wrap" id="previewCol"><div class="preview-heading"><p class="eyebrow">Preview</p><span class="preview-status">WATERMARK</span></div><h2>Același renderer, la scară.</h2><p class="panel-note">Emblema și WATERMARK apar doar în preview, în zona dintre bandă și linia de chat. Fără webcam, banda coboară pe linia aceea, iar zona cu emblema dispare.</p><div class="preview-stage" id="previewStage"><div class="phone-shell"><div class="preview"><iframe id="previewFrame" title="Previzualizare overlay" scrolling="no"></iframe></div></div><div class="zoom-bar" role="toolbar" aria-label="Mărimea preview-ului"><button type="button" class="btn ghost" data-action="enlarge">Mărește</button><button type="button" class="btn ghost" data-action="close-preview" hidden>Închide</button><button type="button" class="btn ghost is-on" data-zoom="fit">Încadrare</button><button type="button" class="btn ghost" data-zoom="1">100%</button><button type="button" class="btn ghost" data-zoom="1.5">150%</button><button type="button" class="btn ghost" data-zoom="2">200%</button><button type="button" class="btn ghost" data-zoom="out" aria-label="Micșorează">−</button><button type="button" class="btn ghost" data-zoom="in" aria-label="Mărește zoom">+</button></div></div><div class="preview-tools"><div class="tool-actions"><button type="button" class="btn ghost" data-action="download-png">Descarcă PNG</button><button type="button" class="btn ghost" data-action="reset">Resetează</button></div><p class="mini-price"><strong>${PRICE_LABEL}</strong></p></div><div class="price-box"><div class="price-row"><span>Preț overlay</span><strong>${PRICE_LABEL}</strong></div><div class="price-info">Un singur preț, 1080 × 1920. Modificarea ulterioară este ${EXTRA_LABEL}.</div></div><p class="notice" data-notice></p></aside></div>`;
+studio.innerHTML = `<div class="layout"><section class="panel"><p class="step-kicker" data-kicker tabindex="-1"></p><div class="progress" data-progress></div><div data-step></div><div class="wizard-nav" data-nav></div></section><aside class="panel preview-wrap" id="previewCol"><div class="preview-heading"><p class="eyebrow">Preview</p><span class="preview-status">WATERMARK</span></div><h2>Același renderer, la scară.</h2><p class="panel-note">Emblema și WATERMARK apar doar în preview, în zona dintre bandă și linia de chat. Fără webcam, banda coboară pe linia aceea, iar zona cu emblema dispare.</p><div class="preview-stage" id="previewStage"><div class="phone-shell"><div class="preview"><iframe id="previewFrame" title="Previzualizare overlay" scrolling="no"></iframe></div></div><div class="zoom-bar"><button type="button" class="btn ghost" data-action="enlarge">Mărește</button><button type="button" class="btn ghost" data-action="close-preview" hidden>Închide</button></div></div><div class="preview-tools"><div class="tool-actions"><button type="button" class="btn ghost" data-action="download-png">Descarcă PNG</button><button type="button" class="btn ghost" data-action="reset">Resetează</button></div><p class="mini-price"><strong>${PRICE_LABEL}</strong></p></div><div class="price-box"><div class="price-row"><span>Preț overlay</span><strong>${PRICE_LABEL}</strong></div><div class="price-info">Un singur preț, 1080 × 1920. Modificarea ulterioară este ${EXTRA_LABEL}.</div></div><p class="notice" data-notice></p></aside></div>`;
 
 const kicker = studio.querySelector('[data-kicker]');
 const progress = studio.querySelector('[data-progress]');
@@ -140,6 +140,7 @@ function whatsAppText(visual, id, logoStored, link) {
   lines.push(
     `Preț: ${PRICE_LABEL}`,
     `Temă: ${themeLabel(visual)}`,
+    `Nume în bandă: ${visual.brand}${visual.suffix}`,
     `Font: ${fontById(visual.font).label}`,
     `Webcam: ${visual.webcam ? 'da' : 'nu'}`,
     `Texte: ${textCount(visual)}`
@@ -213,7 +214,7 @@ function presets() {
 }
 function stepHtml() {
   if (state.step === 0) {
-    return `<h2>Stilul de pe live.</h2><p class="panel-note">Varianta implicită este overlay-ul vertical folosit acum. O temă schimbă doar culorile.</p>${presets()}<div class="section-title">Font</div><div class="font-grid">${FONTS.map((font) => `<button type="button" class="btn ghost font-opt" data-font="${font.id}" style="font-family:${font.family}">${esc(font.label)}</button>`).join('')}</div><div class="section-title">Webcam</div>${choiceButtons('data-webcam', state.visual.webcam ? '1' : '0', [['1', 'Cu webcam'], ['0', 'Fără webcam']])}<p class="panel-note">Fără webcam, gameplay-ul ocupă locul de sus, banda coboară unde începe chatul, iar zona cu site-ul de jos dispare.</p><div class="section-title">Numele din bandă</div><div class="grid2"><div class="field"><label for="brand">Nume</label><input id="brand" data-bind="visual.brand" maxlength="18"></div><div class="field"><label for="suffix">Sufix</label><input id="suffix" data-bind="visual.suffix" maxlength="8"></div></div><div class="field"><label for="tagline">Slogan</label><input id="tagline" data-bind="visual.tagline" maxlength="32"></div><div class="field"><label for="site">Textul de jos</label><input id="site" data-bind="visual.site" maxlength="32"></div>`;
+    return `<h2>Stilul de pe live.</h2><p class="panel-note">Varianta implicită este overlay-ul vertical folosit acum. O temă schimbă doar culorile.</p>${presets()}<div class="section-title">Font</div><div class="font-grid">${FONTS.map((font) => `<button type="button" class="btn ghost font-opt" data-font="${font.id}" style="font-family:${font.family}">${esc(font.label)}</button>`).join('')}</div><div class="section-title">Webcam</div>${choiceButtons('data-webcam', state.visual.webcam ? '1' : '0', [['1', 'Cu webcam'], ['0', 'Fără webcam']])}<p class="panel-note">Fără webcam, gameplay-ul ocupă locul de sus, banda coboară unde începe chatul, iar zona cu site-ul de jos dispare.</p><div class="section-title">Numele din bandă</div><div class="grid2"><div class="field"><label for="brand">Nume</label><input id="brand" data-bind="visual.brand" maxlength="18"></div><div class="field"><label for="suffix">Sufix (opțional)</label><input id="suffix" data-bind="visual.suffix" maxlength="8" placeholder="Sufix (opțional)"></div></div><div class="field"><label for="tagline">Slogan</label><input id="tagline" data-bind="visual.tagline" maxlength="32"></div><div class="field"><label for="site">Textul de jos</label><input id="site" data-bind="visual.site" maxlength="32"></div>`;
   }
   if (state.step === 1) {
     return `<h2>Culorile.</h2><p class="panel-note">Fiecare casetă spune ce colorează, nu numele culorii din tema KipZone.</p><div class="grid2">${COLOR_FIELDS.map(([key, label, hint]) => `<div class="field"><label for="${key}">${esc(label)}</label><input id="${key}" type="color" data-bind="visual.${key}"><p class="panel-note">${esc(hint)}</p></div>`).join('')}</div>`;
@@ -279,16 +280,6 @@ async function compressLogo(file) {
   if (url.length > LOGO_PREVIEW_MAX) throw new Error('large');
   return url;
 }
-function syncZoomButtons(zoom) {
-  studio.querySelectorAll('[data-zoom]').forEach((node) => {
-    const value = node.dataset.zoom;
-    const on = value === 'fit' ? zoom === 'fit' : Number(value) === Number(zoom);
-    node.classList.toggle('is-on', on);
-  });
-}
-function sendZoom(zoom) {
-  frame.contentWindow?.postMessage({ type: 'kip-view', zoom }, location.origin);
-}
 function largeOpen() {
   return stage.classList.contains('is-open') || stage.classList.contains('is-lightbox') || document.fullscreenElement === stage;
 }
@@ -308,19 +299,16 @@ async function openLarge() {
   } catch {
     stage.classList.add('is-lightbox');
   }
-  sendZoom('fit');
 }
 function closeLarge() {
   stage.classList.remove('is-open', 'is-lightbox');
   syncLargeButtons();
   if (document.fullscreenElement === stage) document.exitFullscreen().catch(() => {});
-  sendZoom('fit');
 }
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && stage.classList.contains('is-open') && !stage.classList.contains('is-lightbox')) {
     stage.classList.remove('is-open');
     syncLargeButtons();
-    sendZoom('fit');
   }
 });
 document.addEventListener('keydown', (event) => {
@@ -379,12 +367,6 @@ studio.addEventListener('click', async (event) => {
   const jump = event.target.closest('[data-go]');
   if (jump) {
     go(Number(jump.dataset.go));
-    return;
-  }
-  const zoomNode = event.target.closest('[data-zoom]');
-  if (zoomNode) {
-    const value = zoomNode.dataset.zoom;
-    sendZoom(value === 'fit' || value === 'in' || value === 'out' ? value : Number(value));
     return;
   }
   const actionNode = event.target.closest('[data-action]');
@@ -508,10 +490,6 @@ window.addEventListener('message', (event) => {
     if (size && size !== document.activeElement) size.value = String(state.visual.logo.size);
     return;
   }
-  if (event.data?.type === 'kip-view-state') {
-    syncZoomButtons(event.data.zoom);
-    return;
-  }
   if (event.data?.type === 'kip-preview-ready') pushPreview();
   if (event.data?.type === 'kip-png') {
     if (!event.data.dataUrl) {
@@ -525,7 +503,7 @@ window.addEventListener('message', (event) => {
     notice.textContent = 'PNG-ul preview-ului s-a descărcat.';
   }
 });
-frame.src = 'v2/overlay.html?v=20261207-zoom';
+frame.src = 'v2/overlay.html?v=20261207-mare';
 renderStep();
 
 async function applyShared() {

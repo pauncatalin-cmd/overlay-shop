@@ -138,7 +138,7 @@ export function normalizeVisual(version, input) {
   const src = (version && typeof version === 'object') ? version : (input && typeof input === 'object' ? input : {});
   return {
     brand: clip(src.brand, 18) || 'KIPZONE',
-    suffix: clip(src.suffix, 8) || '.RO',
+    suffix: src.suffix == null ? '.RO' : clip(src.suffix, 8),
     tagline: clip(src.tagline, 32) || 'GAMING & COMMUNITY',
     site: clip(src.site, 32) || 'KIPZONE.RO',
     c1: color(src.c1, '#ffd34f'),
