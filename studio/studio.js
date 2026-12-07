@@ -23,7 +23,7 @@ import {
   summaryRows,
   textCount,
   themeLabel
-} from './schema.js?v=20261207-mare';
+} from './schema.js?v=20261207-mark';
 import { API_ORIGIN } from './public-config.js';
 
 const STEPS = ['Stil', 'Culori', 'Texte', 'Zonă', 'Efecte', 'Contact și comandă'];
@@ -85,7 +85,7 @@ let designLink = '';
 let designToken = 0;
 
 const studio = document.getElementById('studio');
-studio.innerHTML = `<div class="layout"><section class="panel"><p class="step-kicker" data-kicker tabindex="-1"></p><div class="progress" data-progress></div><div data-step></div><div class="wizard-nav" data-nav></div></section><aside class="panel preview-wrap" id="previewCol"><div class="preview-heading"><p class="eyebrow">Preview</p><span class="preview-status">WATERMARK</span></div><h2>Același renderer, la scară.</h2><p class="panel-note">Emblema și WATERMARK apar doar în preview, în zona dintre bandă și linia de chat. Fără webcam, banda coboară pe linia aceea, iar zona cu emblema dispare.</p><div class="preview-stage" id="previewStage"><div class="phone-shell"><div class="preview"><iframe id="previewFrame" title="Previzualizare overlay" scrolling="no"></iframe></div></div><div class="zoom-bar"><button type="button" class="btn ghost" data-action="enlarge">Mărește</button><button type="button" class="btn ghost" data-action="close-preview" hidden>Închide</button></div></div><div class="preview-tools"><div class="tool-actions"><button type="button" class="btn ghost" data-action="download-png">Descarcă PNG</button><button type="button" class="btn ghost" data-action="reset">Resetează</button></div><p class="mini-price"><strong>${PRICE_LABEL}</strong></p></div><div class="price-box"><div class="price-row"><span>Preț overlay</span><strong>${PRICE_LABEL}</strong></div><div class="price-info">Un singur preț, 1080 × 1920. Modificarea ulterioară este ${EXTRA_LABEL}.</div></div><p class="notice" data-notice></p></aside></div>`;
+studio.innerHTML = `<div class="layout"><section class="panel"><p class="step-kicker" data-kicker tabindex="-1"></p><div class="progress" data-progress></div><div data-step></div><div class="wizard-nav" data-nav></div></section><aside class="panel preview-wrap" id="previewCol"><div class="preview-heading"><p class="eyebrow">Preview</p><span class="preview-status">WATERMARK</span></div><h2>Același renderer, la scară.</h2><p class="panel-note">Preview-ul public are watermark mare, repetat pe tot ecranul. Doar linkul semnat din /admin este curat. Fără webcam, banda coboară pe linia de chat și zona cu emblema dispare.</p><div class="preview-stage" id="previewStage"><div class="phone-shell"><div class="preview"><iframe id="previewFrame" title="Previzualizare overlay" scrolling="no"></iframe></div></div><div class="zoom-bar"><button type="button" class="btn ghost" data-action="enlarge">Mărește</button><button type="button" class="btn ghost" data-action="close-preview" hidden>Închide</button></div></div><div class="preview-tools"><div class="tool-actions"><button type="button" class="btn ghost" data-action="download-png">Descarcă PNG</button><button type="button" class="btn ghost" data-action="reset">Resetează</button></div><p class="mini-price"><strong>${PRICE_LABEL}</strong></p></div><div class="price-box"><div class="price-row"><span>Preț overlay</span><strong>${PRICE_LABEL}</strong></div><div class="price-info">Un singur preț, 1080 × 1920. Modificarea ulterioară este ${EXTRA_LABEL}.</div></div><p class="notice" data-notice></p></aside></div>`;
 
 const kicker = studio.querySelector('[data-kicker]');
 const progress = studio.querySelector('[data-progress]');
@@ -270,12 +270,22 @@ async function compressLogo(file) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const asWebp = (quality) => {
+    const url = canvas.toDataURL('image/webp', quality);
+    return url.startsWith('data:image/webp') ? url : '';
+  };
   let quality = 0.72;
-  let url = canvas.toDataURL('image/jpeg', quality);
-  while (url.length > LOGO_ORDER_MAX && quality > 0.42) {
-    quality -= 0.08;
-    url = canvas.toDataURL('image/jpeg', quality);
+  let url = asWebp(quality);
+  if (url) {
+    while (url.length > LOGO_ORDER_MAX && quality > 0.42) {
+      quality -= 0.08;
+      url = asWebp(quality) || url;
+    }
+  } else {
+    url = canvas.toDataURL('image/png');
   }
   if (url.length > LOGO_PREVIEW_MAX) throw new Error('large');
   return url;
@@ -503,7 +513,7 @@ window.addEventListener('message', (event) => {
     notice.textContent = 'PNG-ul preview-ului s-a descărcat.';
   }
 });
-frame.src = 'v2/overlay.html?v=20261207-mare';
+frame.src = 'v2/overlay.html?v=20261207-mark';
 renderStep();
 
 async function applyShared() {

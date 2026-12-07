@@ -1,4 +1,4 @@
-import { fontById, normalizeVisual } from '../studio/schema.js?v=20261207-mare';
+import { fontById, normalizeVisual } from '../studio/schema.js?v=20261207-mark';
 
 const scene = document.getElementById('scene');
 const promo = document.querySelector('.promo');
@@ -384,15 +384,34 @@ async function exportPng() {
       ctx.globalAlpha = 1;
     }
   }
-  if (pub && webcam) {
-    ctx.globalAlpha = 0.45;
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 28px Barlow, Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('WATERMARK', 540, 990);
-    ctx.globalAlpha = 1;
-  }
+  if (pub) drawPreviewMark(ctx);
   return canvas.toDataURL('image/png');
+}
+
+function drawPreviewMark(ctx) {
+  ctx.save();
+  ctx.translate(540, 960);
+  ctx.rotate(-24 * Math.PI / 180);
+  ctx.translate(-540, -960);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  const paint = (dx, dy) => {
+    for (let y = -1600; y < 3600; y += 200) {
+      for (let x = -2600; x < 3000; x += 1280) {
+        ctx.globalAlpha = 0.78;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 86px Arial, sans-serif';
+        ctx.fillText('KIPZONE.RO · PREVIEW', x + dx, y + dy + 88);
+        ctx.globalAlpha = 0.88;
+        ctx.fillStyle = '#ffd34f';
+        ctx.font = '800 48px Arial, sans-serif';
+        ctx.fillText('WATERMARK', x + dx + 280, y + dy + 168);
+      }
+    }
+  };
+  paint(0, 0);
+  paint(640, 100);
+  ctx.restore();
 }
 
 let initial = null;
