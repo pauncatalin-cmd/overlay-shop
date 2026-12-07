@@ -21,13 +21,36 @@
 #studio .text-row .btn{min-height:46px}
 #studio .field,#studio .grid2{min-width:0}
 #studio input,#studio select,#studio textarea{max-width:100%}
+#studio .choice-row,#studio .font-grid,#studio .scene-switch,#studio .tool-actions{display:grid;gap:8px}
+#studio .choice-row,#studio .scene-switch,#studio .tool-actions{grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
+#studio .font-grid{grid-template-columns:1fr 1fr}
+#studio .font-opt{font-size:22px;font-weight:700;letter-spacing:0;line-height:1.1;min-height:64px}
+#studio .pack-grid{display:grid;gap:8px}
+#studio .pack{display:grid;gap:3px;text-align:left;min-height:72px}
+#studio .pack em{font-style:normal;color:var(--gold,#ffd34f);font-size:18px}
+#studio .pack span{font-weight:500;color:#a6ada7;font-size:12px}
+#studio .btn.is-on{outline:1px solid var(--gold,#ffd34f);outline-offset:-1px;color:#f6f3e9}
+#studio .preview-tools{display:grid;gap:8px;margin-top:10px}
+#studio .tool-field{display:grid;gap:6px;font-size:11px;color:#c2c8c0}
+#studio .tool-note,.mini-price{margin:0;color:#929e96;font-size:11px;line-height:1.45}
+#studio .mini-price{text-align:center;color:var(--gold,#ffd34f)}
+#studio .logo-preview{width:72px;height:72px;object-fit:contain;background:#080c0d;border:1px solid #ffffff20;margin:0 0 8px}
+#studio .logo-preview[hidden]{display:none}
+@media(min-width:761px){
+  #studio .pack-grid{grid-template-columns:repeat(3,1fr)}
+  #studio .mini-price{display:none}
+}
 @media(max-width:760px){
-  #studio .presets,#studio .grid2{grid-template-columns:1fr}
+  #studio .grid2{grid-template-columns:1fr}
+  #studio .presets,#studio .font-grid{grid-template-columns:1fr 1fr}
   #studio .layout{display:flex;flex-direction:column;align-items:stretch}
   #studio .layout>.panel{width:100%;min-width:0}
   #studio .preview-wrap{order:-1;position:sticky;top:0;z-index:20;transform:none;margin:0 0 12px;background:#101415}
   #studio .preview-heading,#studio .preview-wrap>h2,#studio .preview-wrap>.panel-note,#studio .price-box{display:none}
   #studio .phone-shell{display:block;width:min(148px,40vw);max-width:none;margin:0 auto}
+  #studio .tool-note{display:none}
+  #studio .preview-tools{gap:6px;margin-top:8px}
+  #studio .font-opt{min-height:52px;font-size:16px}
 }
 @media(min-width:761px){
   #studio .preview-wrap{position:sticky;top:22px}

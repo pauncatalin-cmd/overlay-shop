@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KIP ZONE — Banner overlay</title>
+<!--
+  OBS Browser Source, fundal transparent.
+  Orizontal: 1920×200 — promo/banner.html
+  Mai înalt, pentru live vertical: 1080×300 — promo/banner.html?layout=tall
+-->
+<script>document.documentElement.dataset.layout=new URLSearchParams(location.search).get('layout')==='tall'?'tall':'wide';</script>
+<style>
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:800;font-display:swap;src:url(../v2/assets/font-8.ttf) format('truetype')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:700;font-display:swap;src:url(../v2/assets/font-3.ttf) format('truetype')}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+#stage{position:absolute;transform-origin:top left;overflow:hidden}
+html[data-layout="wide"] #stage{width:1920px;height:200px}
+html[data-layout="tall"] #stage{width:1080px;height:300px}
+.bar{
+  position:absolute;inset:0;
+  display:flex;align-items:center;gap:36px;
+  padding:0 48px;
+  background:
+    linear-gradient(90deg,rgba(0,217,245,.16),transparent 28%),
+    linear-gradient(100deg,#080a0bf2,#10140fd9 55%,#080a0bf2);
+  border-top:3px solid #ffd34f;
+  border-bottom:1px solid #00d9f588;
+  box-shadow:inset 0 -18px 40px rgba(0,217,245,.05);
+  overflow:hidden;
+}
+.bar:before{
+  content:"";
+  position:absolute;top:0;bottom:0;left:-20%;width:28%;
+  background:linear-gradient(90deg,transparent,rgba(255,211,79,.2),transparent);
+  animation:sheen 7.5s ease-in-out infinite;
+  pointer-events:none;
+}
+.mark{
+  flex:0 0 auto;
+  font:800 54px/1 'Barlow Condensed',Impact,sans-serif;
+  letter-spacing:1px;
+  color:#f6f3e9;
+}
+.mark span{color:#ffd34f}
+.copy{min-width:0;flex:1}
+.copy strong{
+  display:block;
+  font:800 42px/1 'Barlow Condensed',Impact,sans-serif;
+  letter-spacing:-.3px;
+  color:#f6f3e9;
+  animation:rise .8s cubic-bezier(.16,1,.3,1) both;
+}
+.copy span{
+  display:block;
+  margin-top:8px;
+  font:700 18px/1 Barlow,Arial,sans-serif;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:#00d9f5;
+  animation:rise .8s .12s cubic-bezier(.16,1,.3,1) both;
+}
+.url{
+  flex:0 0 auto;
+  padding:12px 18px;
+  border:1px solid #ffd34f88;
+  color:#ffd34f;
+  font:800 22px/1 'Barlow Condensed',Impact,sans-serif;
+  letter-spacing:.4px;
+  background:#080a0bcc;
+  animation:rise .8s .2s cubic-bezier(.16,1,.3,1) both;
+}
+html[data-layout="tall"] .bar{flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;padding:28px 48px}
+html[data-layout="tall"] .mark{font-size:28px;letter-spacing:3px}
+html[data-layout="tall"] .copy strong{font-size:48px}
+html[data-layout="tall"] .copy span{font-size:20px;letter-spacing:2px}
+html[data-layout="tall"] .url{font-size:26px}
+@keyframes sheen{0%,100%{transform:translateX(0);opacity:0}12%{opacity:1}45%{transform:translateX(520%);opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.bar:before,.copy strong,.copy span,.url{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bar">
+    <div class="mark">KIP<span>ZONE</span></div>
+    <div class="copy">
+      <strong>Vrei overlay ca al meu?</strong>
+      <span>Îți faci unul în 2 minute</span>
+    </div>
+    <div class="url">pauncatalin-cmd.github.io/overlay-shop</div>
+  </div>
+</div>
+<script>
+const stage = document.getElementById('stage');
+const wide = document.documentElement.dataset.layout !== 'tall';
+const width = wide ? 1920 : 1080;
+const height = wide ? 200 : 300;
+function fit() {
+  const scale = Math.min(innerWidth / width, innerHeight / height);
+  stage.style.transform = `translate(${(innerWidth - width * scale) / 2}px,${(innerHeight - height * scale) / 2}px) scale(${scale})`;
+}
+fit();
+addEventListener('resize', fit);
+</script>
+</body>
+</html>

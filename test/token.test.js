@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { decodeOrder, encodeOrder, normalizeVisual, summaryRows } from '../studio/schema.js';
+import { V2_PRESETS, decodeDesign, decodeOrder, encodeDesign, encodeOrder, normalizeVisual, priceLabel, requiredPackage, summaryRows } from '../studio/schema.js';
 
 process.env.OVERLAY_SIGNING_SECRET = 'test-signing-secret-value';
 process.env.ADMIN_PASSWORD = 'test-admin-password';
@@ -24,6 +24,22 @@ test('codul păstrează diacriticele și varianta de pe live', () => {
   assert.equal(normalizeVisual(1, {}).brand, 'KIPZONE');
   assert.equal(normalizeVisual(1, { c1: 'red' }).c1, '#ffd34f');
   assert.equal(decodeOrder('KIP1.aaaaaaaa'), null);
+  assert.equal(V2_PRESETS.length, 6);
+  assert.equal(V2_PRESETS.some((item) => item.label === 'Roșu și portocaliu'), true);
+  assert.equal(normalizeVisual(2, {}).webcam, true);
+  assert.equal(normalizeVisual(2, {}).font, 'barlow');
+  assert.equal(normalizeVisual(2, { webcam: false, font: 'orbitron' }).webcam, false);
+  assert.equal(priceLabel({}), '15,00 €');
+  assert.equal(requiredPackage({ intro: true }), 'pro');
+  assert.equal(priceLabel({ intro: true }), '25,00 €');
+  assert.equal(requiredPackage({ scenes: { start: true } }), 'full');
+  assert.equal(priceLabel({ scenes: { ending: true }, package: 'basic' }), '40,00 €');
+  const withLogo = normalizeVisual(2, { logo: { dataUrl: 'data:image/png;base64,aaaa', opacity: 0.2 } });
+  const shared = decodeDesign(encodeDesign(withLogo));
+  assert.equal(shared.logo.dataUrl, '');
+  assert.equal(shared.logo.pending, true);
+  assert.equal(shared.logo.opacity, 0.2);
+  assert.equal(decodeDesign('nu'), null);
 });
 
 test('parola greșită nu emite link', async () => {
@@ -60,6 +76,27 @@ test('linkul semnat nu conține watermark-ul public', async () => {
   assert.equal((await handle(new Request(url))).status, 403);
   assert.equal(verifyVisual('test-signing-secret-value', '1', url.searchParams.get('p'), url.searchParams.get('s')), null);
   assert.equal(verifyVisual('test-signing-secret-value', '2', url.searchParams.get('p'), url.searchParams.get('s')), null);
+});
+
+test('linkul semnat păstrează webcam-ul și scenele, nu fișierul logo', async () => {
+  const order = encodeOrder(2, {
+    brand: 'NOVA',
+    webcam: false,
+    scenes: { pause: true },
+    logo: { dataUrl: `data:image/png;base64,${'a'.repeat(80)}`, position: 'sus' }
+  }, { customerName: 'Ana Pop', phone: '+49 170 1234567' });
+  const response = await handle(new Request('http://overlay.test/api/studio?route=sign', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: 'test-admin-password', order })
+  }));
+  const signed = await response.json();
+  const page = await handle(new Request(`${signed.url}&scene=pause`));
+  const html = await page.text();
+  assert.match(html, /"webcam":false/);
+  assert.match(html, /"pause":true/);
+  assert.doesNotMatch(html, /data:image\/png/);
+  assert.match(html, /NOVA/);
 });
 
 test('preview-urile publice au emblema și WATERMARK', () => {
