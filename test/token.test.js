@@ -63,6 +63,12 @@ test('linkul scurt ?c= păstrează doar diferențele și se deschide și variant
   assert.equal(back.c2, '#ffd34f');
   assert.deepEqual(back.texts, ['SALUT']);
   assert.equal(back.suffix, '.RO');
+  assert.equal(normalizeVisual(2, { suffix: '' }).suffix, '');
+  assert.equal(normalizeVisual(2, { suffix: '   ' }).suffix, '');
+  const bare = await decodeCompact(await encodeCompact(normalizeVisual(2, { brand: 'NOVA', suffix: '' })));
+  assert.equal(bare.brand, 'NOVA');
+  assert.equal(bare.suffix, '');
+  assert.equal(decodeDesign(encodeDesign(normalizeVisual(2, { brand: 'NOVA', suffix: '' }))).suffix, '');
   const plain = await encodeCompact(normalizeVisual(2, {}));
   assert.ok(plain.length < code.length || plain.length < 40);
   const legacy = encodeDesign(changed);
