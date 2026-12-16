@@ -142,17 +142,23 @@ test('linkul semnat păstrează webcam-ul și scenele, nu fișierul logo', async
   assert.match(html, /NOVA/);
 });
 
-test('preview-urile publice au emblema și WATERMARK', () => {
+test('preview-urile publice au emblema și un PREVIEW diagonal, fără grilă', () => {
   const source = readFileSync('v2/overlay.html', 'utf8');
   assert.match(source, /data-public-preview="1"/);
   assert.match(source, /kip-emblem\.png/);
   assert.match(source, /WATERMARK/);
   assert.match(source, /class="preview-mark"/);
+  assert.match(source, /<span>PREVIEW<\/span>/);
   const css = readFileSync('v2/live.css', 'utf8');
   const js = readFileSync('v2/live.js', 'utf8');
-  assert.match(css, /font-size%3D%2286/);
-  assert.match(css, /KIPZONE\.RO%20%C2%B7%20PREVIEW/);
-  assert.match(js, /800 86px Arial/);
+  assert.match(css, /rgba\(246,243,233,\.16\)/);
+  assert.match(css, /rotate\(-28deg\)/);
+  assert.match(css, /128px/);
+  assert.doesNotMatch(css, /background-repeat|KIPZONE\.RO/);
+  assert.match(js, /fillText\('PREVIEW', 0, 0\)/);
+  assert.match(js, /rgba\(246,243,233,0\.16\)/);
+  assert.match(js, /-28 \* Math\.PI \/ 180/);
+  assert.doesNotMatch(js, /KIPZONE\.RO · PREVIEW|fillText\('WATERMARK'|for \(let/);
   assert.doesNotMatch(js, /searchParams/);
 });
 

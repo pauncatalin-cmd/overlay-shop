@@ -391,26 +391,13 @@ async function exportPng() {
 function drawPreviewMark(ctx) {
   ctx.save();
   ctx.translate(540, 960);
-  ctx.rotate(-24 * Math.PI / 180);
-  ctx.translate(-540, -960);
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  const paint = (dx, dy) => {
-    for (let y = -1600; y < 3600; y += 200) {
-      for (let x = -2600; x < 3000; x += 1280) {
-        ctx.globalAlpha = 0.78;
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '800 86px Arial, sans-serif';
-        ctx.fillText('KIPZONE.RO · PREVIEW', x + dx, y + dy + 88);
-        ctx.globalAlpha = 0.88;
-        ctx.fillStyle = '#ffd34f';
-        ctx.font = '800 48px Arial, sans-serif';
-        ctx.fillText('WATERMARK', x + dx + 280, y + dy + 168);
-      }
-    }
-  };
-  paint(0, 0);
-  paint(640, 100);
+  ctx.rotate(-28 * Math.PI / 180);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(246,243,233,0.16)';
+  ctx.font = "900 italic 128px 'Barlow Condensed', Impact, sans-serif";
+  ctx.letterSpacing = '18px';
+  ctx.fillText('PREVIEW', 0, 0);
   ctx.restore();
 }
 
