@@ -541,14 +541,30 @@ input[type=color]{height:48px;padding:5px;cursor:pointer}
   .grid2,.checks{grid-template-columns:1fr}
 }
 </style>
-<meta name="theme-color" content="#080a0b"><meta name="description" content="KIP Overlay Studio: configurează un overlay vertical pentru OBS sau TikTok Live Studio. Alege culorile, textele și efectele, apoi trimite cererea pe WhatsApp."><link rel="icon" href="assets/kip-emblem.png?v=brand-20261022"><link rel="stylesheet" href="theme.css?v=brand-20261022"><link rel="stylesheet" href="v2/fonts.css?v=20261207-mark"><link rel="stylesheet" href="studio/studio.css?v=20261207-mark">
+<meta name="theme-color" content="#080a0b"><meta name="description" content="KIP Overlay Studio: configurează un overlay vertical pentru OBS sau TikTok Live Studio. Alege culorile, textele și efectele, apoi trimite cererea pe WhatsApp."><link rel="icon" href="assets/kip-emblem.png?v=brand-20261022"><link rel="stylesheet" href="theme.css?v=20261216-offer"><link rel="stylesheet" href="v2/fonts.css?v=20261207-mark"><link rel="stylesheet" href="studio/studio.css?v=20261207-mark">
 <style>
 .top-nav{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;min-width:0}
-.product-switch{display:flex;width:100%;margin:0 0 14px;border:1px solid #ffd34f66;background:#080a0b}
-.product-switch a{flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;text-align:center;text-decoration:none;font:800 13px/1.15 'Barlow Condensed',Impact,sans-serif;letter-spacing:.4px;color:#c8c4b4}
+.offer-stack{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:min(100%,540px);margin:0;position:relative;z-index:2}
+.offer-stack .price-badge{display:grid;grid-template-columns:minmax(0,1fr) 78px minmax(0,1fr);align-items:center;gap:12px;width:100%;margin:0;padding:10px 14px;box-sizing:border-box}
+.offer-stack .price-badge>span{max-width:none;font-size:11px;line-height:1.15;letter-spacing:.3px;white-space:nowrap}
+.offer-stack .price-badge>span:first-child{text-align:left}
+.offer-stack .price-badge>span:last-child{text-align:right}
+.offer-stack .price-badge strong{font-size:32px;white-space:nowrap;text-align:center}
+.offer-stack .price-badge small{font-size:18px}
+a.price-badge{text-decoration:none;color:inherit}
+a.price-badge:hover{border-color:#ffd34f;box-shadow:0 0 22px #ffd34f33}
+.product-switch{display:flex;width:100%;margin:0;border:1px solid #ffd34f66;background:#080a0b;box-sizing:border-box}
+.product-switch a{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:40px;padding:7px 8px;text-align:center;text-decoration:none;font:800 13px/1.1 'Barlow Condensed',Impact,sans-serif;letter-spacing:.25px;color:#c8c4b4;white-space:nowrap}
 .product-switch a[aria-current="page"]{color:#141409;background:linear-gradient(110deg,#ffe790,#ffd34f 50%,#e7ac25)}
 .product-switch a:not([aria-current="page"]):hover{color:#f6f3e9;background:#ffd34f12}
-@media(max-width:480px){.product-switch{margin-bottom:10px}.product-switch a{font-size:12px;letter-spacing:.15px;padding:8px 6px}}
+@media(max-width:480px){
+  .offer-stack{gap:6px;width:100%}
+  .offer-stack .price-badge{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:6px;padding:8px 8px}
+  .offer-stack .price-badge>span{font-size:8px;letter-spacing:.08px}
+  .offer-stack .price-badge strong{font-size:26px}
+  .offer-stack .price-badge small{font-size:15px}
+  .product-switch a{font-size:11px;letter-spacing:0;padding:7px 4px;min-height:36px}
+}
 .scene-card{
   margin:28px 0 8px;
   padding:22px 20px 20px;
@@ -602,10 +618,6 @@ input[type=color]{height:48px;padding:5px;cursor:pointer}
 </head>
 <body>
 <div class="page">
-  <nav class="product-switch" aria-label="Alege studio">
-    <a href="https://pauncatalin-cmd.github.io/overlay-shop/" aria-current="page">OVERLAY</a>
-    <a href="https://pauncatalin-cmd.github.io/startingscene/creator/">SCENE START / PAUZĂ / ENDING</a>
-  </nav>
   <header class="topbar">
     <div class="brand">
       <a class="brand-mark" href="https://kipzone.ro/" aria-label="KIP Zone">KIP<span>ZONE</span></a>
@@ -623,7 +635,14 @@ input[type=color]{height:48px;padding:5px;cursor:pointer}
     <div class="hero-art" aria-hidden="true"><img src="assets/kip-emblem.png?v=brand-20261022" alt=""></div><p class="eyebrow">KIP / OVERLAY STUDIO</p><h1>STREAM-UL TĂU.<br><span>IDENTITATEA TA.</span></h1>
     <p>Alege culorile, textele, mesajele și efectele. Overlay-ul este realizat în format vertical 1080 × 1920, pregătit pentru TikTok Live Studio sau OBS.</p>
     <!-- Prețul se editează în studio/schema.js, constanta PRICE_EUR. -->
-    <div class="price-badge"><span>OVERLAY PERSONALIZAT</span><strong>15<small>,00 €</small></strong><span>1080 × 1920 / OBS & TIKTOK</span></div>
+    <div class="offer-stack">
+      <nav class="product-switch" aria-label="Alege studio">
+        <a href="https://pauncatalin-cmd.github.io/overlay-shop/" aria-current="page">OVERLAY</a>
+        <a href="https://pauncatalin-cmd.github.io/startingscene/creator/">SCENE START / PAUZĂ / ENDING</a>
+      </nav>
+      <div class="price-badge"><span>OVERLAY PERSONALIZAT</span><strong>15<small>,00 €</small></strong><span>1080 × 1920 / OBS & TIKTOK</span></div>
+      <a class="price-badge" href="https://pauncatalin-cmd.github.io/startingscene/creator/"><span>PACHET SCENE</span><strong>5<small>,00 €</small></strong><span>START / PAUZĂ / ENDING</span></a>
+    </div>
     <div class="badges">
       <span class="badge">Format 1080 × 1920</span>
       <span class="badge">Cu sau fără webcam</span>
