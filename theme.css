@@ -7,3 +7,4 @@
 
 /* Keep the new emblem intact rather than cropping it as a portrait. */
 .hero-art{mask-image:none}.hero-art img{object-fit:contain;object-position:center;mask-image:none;padding:16px}
+.hero-art .kip-outline-svg{padding:16px}
