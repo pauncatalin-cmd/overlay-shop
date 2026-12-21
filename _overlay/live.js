@@ -105,12 +105,17 @@ function textWidth(text, font) {
   return ctx.measureText(text).width;
 }
 
+function elementFont(node, size) {
+  const style = getComputedStyle(node);
+  return `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`;
+}
+
 function fitBrand() {
   const brand = document.querySelector('.brand');
   const name = `${brand.firstChild?.nodeValue || ''}${brand.querySelector('span')?.textContent || ''}`;
-  const family = getComputedStyle(brand).fontFamily;
+  const max = Math.max(120, Math.min(420, (brand.parentElement?.clientWidth || 1080) * 0.38));
   let size = 42;
-  while (size > 16 && textWidth(name, `italic 900 ${size}px ${family}`) > 500) size -= 1;
+  while (size > 16 && textWidth(name, elementFont(brand, size)) > max) size -= 1;
   brand.style.fontSize = size === 42 ? '' : `${size}px`;
 }
 
@@ -119,13 +124,25 @@ function fitPromo() {
     handleEl.style.fontSize = '';
     return;
   }
-  const family = getComputedStyle(handleEl).fontFamily;
   const base = promo.classList.contains('is-account') ? 34 : 30;
   const icon = getComputedStyle(iconEl).display === 'none' ? 0 : 56;
   const limit = Math.max(48, promo.clientWidth - icon - 8);
   let size = base;
-  while (size > 14 && textWidth(handleEl.textContent, `italic 800 ${size}px ${family}`) > limit) size -= 1;
+  while (size > 14 && textWidth(handleEl.textContent, elementFont(handleEl, size)) > limit) size -= 1;
   handleEl.style.fontSize = size === base ? '' : `${size}px`;
+}
+
+async function refitWhenFontsReady(settings) {
+  const family = fontById(settings.font).family;
+  try {
+    await Promise.all([
+      document.fonts.load(`42px ${family}`),
+      document.fonts.load(`700 42px ${family}`),
+      document.fonts.ready
+    ]);
+  } catch { /* fallback măsurabil */ }
+  fitBrand();
+  fitPromo();
 }
 
 let items = [];
@@ -296,10 +313,7 @@ function boot(raw, options = {}) {
   items = itemsFrom(settings);
   for (const name of ACCOUNTS) preload(name);
   startRotation();
-  document.fonts.ready.then(() => {
-    fitBrand();
-    fitPromo();
-  });
+  refitWhenFontsReady(settings);
   const playIntro = Boolean(settings.intro) && (options.replayIntro || !introPlayed);
   scene.classList.remove('is-intro');
   if (playIntro) {

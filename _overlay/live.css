@@ -131,7 +131,7 @@ html.kip-no-motion .promo,html.kip-no-motion .promo strong,html.kip-no-motion .p
 html.kip-no-pulse .dot{animation:none!important}
 
 .brand,.promo strong{font-family:var(--display,'Barlow Condensed'),Impact,sans-serif}
-.brand{max-width:46%}
+.brand{max-width:38%;overflow:hidden}
 .promo.is-scroll strong{display:inline-block;text-overflow:clip;animation:ticker 14s linear infinite}
 @keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 html.kip-no-motion .promo.is-scroll strong{animation:none}

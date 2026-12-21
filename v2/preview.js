@@ -91,8 +91,51 @@ function loadLogo(src) {
   image.src = src;
 }
 
+const FONT_FACE = {
+  barlow: { family: "'Barlow Condensed', Impact, sans-serif", weight: 900, style: 'italic' },
+  oswald: { family: "'Oswald', Impact, sans-serif", weight: 600, style: 'normal' },
+  rajdhani: { family: "'Rajdhani', sans-serif", weight: 700, style: 'normal' },
+  russo: { family: "'Russo One', sans-serif", weight: 400, style: 'normal' },
+  orbitron: { family: "'Orbitron', sans-serif", weight: 700, style: 'normal' },
+  teko: { family: "'Teko', sans-serif", weight: 600, style: 'normal' }
+};
+
+function faceOf(settings) {
+  return FONT_FACE[settings.font] || FONT_FACE.barlow;
+}
+
 function familyOf(settings) {
-  return fontById(settings.font).family;
+  return faceOf(settings).family;
+}
+
+function displayFont(settings, size) {
+  const face = faceOf(settings);
+  return `${face.style} ${face.weight} ${size}px ${face.family}`;
+}
+
+function fitSize(text, settings, start, min, maxWidth) {
+  let size = start;
+  ctx.font = displayFont(settings, size);
+  while (size > min && ctx.measureText(text).width > maxWidth) {
+    size -= 1;
+    ctx.font = displayFont(settings, size);
+  }
+  return size;
+}
+
+function clipText(text, maxWidth) {
+  const value = String(text || '');
+  if (ctx.measureText(value).width <= maxWidth) return value;
+  let cut = value;
+  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1);
+  return `${cut}…`;
+}
+
+async function ensureDisplayFont(settings) {
+  const face = faceOf(settings);
+  try {
+    await document.fonts.load(`${face.style} ${face.weight} 42px ${face.family}`);
+  } catch { /* fallback măsurabil */ }
 }
 
 function chatBox(settings) {
@@ -114,24 +157,25 @@ function layoutLogo(settings) {
   return logoBox;
 }
 
-function drawWatermark() {
+function drawWatermark(bandTop) {
+  const cy = Math.round((bandTop + 1868) / 2);
   ctx.save();
   ctx.globalAlpha = 0.5;
   if (emblem.complete && emblem.naturalWidth) {
     const width = 300;
     const height = width * (emblem.naturalHeight / emblem.naturalWidth);
-    ctx.drawImage(emblem, 540 - width / 2, 900 - height / 2, width, height);
+    ctx.drawImage(emblem, 540 - width / 2, cy - 60 - height / 2, width, height);
   }
   ctx.globalAlpha = 0.72;
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = "800 28px 'Barlow Condensed', Impact, sans-serif";
-  ctx.fillText('WATERMARK', 540, 900 + 170);
+  ctx.fillText('WATERMARK', 540, cy + 110);
   ctx.restore();
 
   ctx.save();
-  ctx.translate(540, 960);
+  ctx.translate(540, cy);
   ctx.rotate(-28 * Math.PI / 180);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -146,7 +190,6 @@ function paint() {
   const webcam = settings.webcam !== false;
   const bandTop = webcam ? 585 : 1291;
   const line = bandTop + BAND_H;
-  const family = familyOf(settings);
   const now = performance.now();
 
   ctx.clearRect(0, 0, 1080, 1920);
@@ -185,46 +228,53 @@ function paint() {
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  let brandSize = 42;
+  const liveLeft = 980;
+  const brandMax = 300;
   const brand = `${settings.brand}${settings.suffix || ''}`;
-  while (brandSize > 16) {
-    ctx.font = `900 italic ${brandSize}px ${family}`;
-    if (ctx.measureText(brand).width <= 500) break;
-    brandSize -= 1;
-  }
+  const brandSize = fitSize(brand, settings, 42, 16, brandMax);
+  ctx.font = displayFont(settings, brandSize);
+  const brandW = Math.min(brandMax, ctx.measureText(brand).width);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(28, bandTop, brandMax, BAND_H);
+  ctx.clip();
   ctx.fillStyle = '#f6f3e9';
   ctx.fillText(settings.brand, 28, bandTop + 48);
-  const brandW = ctx.measureText(settings.brand).width;
+  const nameW = ctx.measureText(settings.brand).width;
   ctx.fillStyle = settings.c1;
-  ctx.fillText(settings.suffix || '', 28 + brandW, bandTop + 48);
+  ctx.fillText(settings.suffix || '', 28 + nameW, bandTop + 48);
+  ctx.restore();
   ctx.fillStyle = '#a6a8a6';
   ctx.font = `700 7px Barlow, Arial, sans-serif`;
   ctx.fillText(settings.tagline, 28, bandTop + 64);
 
+  const ruleX = 28 + brandW + 18;
   ctx.fillStyle = `${settings.c1}4d`;
-  ctx.fillRect(250, bandTop + 24, 1, 40);
+  ctx.fillRect(ruleX, bandTop + 24, 1, 40);
 
   const item = items[index] || { thanks: true, handle: '' };
-  let textX = 278;
+  let textX = ruleX + 18;
   if (item.icon) {
     const icon = loadIcon(item.icon);
     if (icon.complete && icon.naturalWidth) ctx.drawImage(icon, textX, bandTop + 24, 40, 40);
     textX += 56;
   }
+  const promoMax = Math.max(48, liveLeft - textX - 12);
+  const promoSize = fitSize(String(item.handle || ''), settings, item.account ? 34 : 30, 14, promoMax);
   ctx.fillStyle = item.thanks ? settings.c1 : '#f6f3e9';
-  ctx.font = `800 italic ${item.account ? 34 : 30}px ${family}`;
+  ctx.font = displayFont(settings, promoSize);
   const label = String(item.handle || '');
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(textX, bandTop, promoMax, BAND_H);
+  ctx.clip();
   if (item.scroll && settings.motion) {
     const cycle = ((now / 14000) % 1) * ctx.measureText(label).width / 2;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(textX, bandTop, 700, BAND_H);
-    ctx.clip();
     ctx.fillText(label, textX - cycle, bandTop + 54);
-    ctx.restore();
   } else {
-    ctx.fillText(label.slice(0, 42), textX, bandTop + 54);
+    ctx.fillText(clipText(label, promoMax), textX, bandTop + 54);
   }
+  ctx.restore();
 
   ctx.fillStyle = settings.c1;
   ctx.font = `800 10px Barlow, Arial, sans-serif`;
@@ -249,7 +299,7 @@ function paint() {
 
   if (webcam) {
     ctx.fillStyle = settings.c1;
-    ctx.font = `800 italic 19px ${family}`;
+    ctx.font = displayFont(settings, 19);
     ctx.textAlign = 'right';
     ctx.fillText(`${settings.site} ↗`, 1048, line + 36);
     ctx.textAlign = 'left';
@@ -300,7 +350,7 @@ function paint() {
     }
   }
 
-  drawWatermark();
+  drawWatermark(bandTop);
 }
 
 function tick() {
@@ -319,6 +369,7 @@ function boot(raw, options = {}) {
   for (const name of ACCOUNTS) loadIcon(name);
   loadLogo(current.logo?.dataUrl || '');
   if (current.intro && (options.replayIntro || !introAt)) introAt = performance.now();
+  ensureDisplayFont(current).then(() => paint());
   document.fonts.ready.then(() => paint());
   paint();
 }
