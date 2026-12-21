@@ -58,9 +58,17 @@
     <div class="actions">
       <button type="button" class="btn primary" id="client-make">Generează link curat</button>
       <button type="button" class="btn ghost" id="client-copy" hidden>Copiază linkul</button>
+      <button type="button" class="btn ghost" id="client-revoke" hidden>Revocă linkul</button>
     </div>
     <p class="notice" id="client-notice"></p>
     <p class="order-code" id="client-url" hidden></p>
+    <div class="field">
+      <label for="revoke-link">Revocă un link deja trimis</label>
+      <input id="revoke-link" type="text" autocomplete="off" spellcheck="false" placeholder="Lipește linkul curat">
+    </div>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="revoke-paste">Revocă linkul lipit</button>
+    </div>
     <div class="phone-shell client-phone" id="client-phone" hidden>
       <div class="preview">
         <iframe id="client-frame" title="Previzualizare design" hidden></iframe>
@@ -93,6 +101,7 @@
           <p><strong>OVERLAY_SIGNING_SECRET</strong> — secretul HMAC, minim 16 caractere.</p>
           <p><strong>ADMIN_PASSWORD</strong> — parola acestei pagini, minim 8 caractere.</p>
           <p><strong>OVERLAY_PUBLIC_ORIGIN</strong> — opțional, originea publică fără slash la final.</p>
+          <p><strong>OVERLAY_REVOKED_IDS</strong> — opțional, id-uri revocate separate prin virgulă, dacă nu folosești Redis.</p>
           <p>Pe GitHub Pages, în <code>studio/public-config.js</code>, setează <code>API_ORIGIN</code> la originea deployment-ului Vercel (adresă publică, nu un secret). Gol înseamnă același domeniu.</p>
         </div>
       </details>
@@ -100,12 +109,13 @@
     <aside class="panel">
       <p class="eyebrow">Comanda selectată</p>
       <h2 id="selected-title">Nicio comandă</h2>
-      <p class="panel-note" id="selected-note">Alege o comandă din listă. Preview-ul de aici are watermark până generezi linkul curat.</p>
+      <p class="panel-note" id="selected-note">Alege o comandă din listă. Preview-ul de aici are watermark până generezi linkul curat. Un link trimis se poate revoca.</p>
       <div class="status-row" id="status-row" hidden></div>
       <div id="summary"></div>
       <div class="actions">
         <button type="button" class="btn primary" id="make" hidden>Generează link curat</button>
         <button type="button" class="btn ghost" id="copy" hidden>Copiază linkul</button>
+        <button type="button" class="btn ghost" id="revoke" hidden>Revocă linkul</button>
       </div>
       <p class="order-code" id="url" hidden></p>
       <div class="phone-shell">
@@ -169,6 +179,11 @@ function signEndpoint() {
   url.searchParams.set('route', 'sign');
   return url;
 }
+function revokeEndpoint() {
+  const url = new URL('../api/studio', location.href);
+  url.searchParams.set('route', 'revoke');
+  return url;
+}
 async function compressLogoForLink(file, visual) {
   const named = /\.(png|jpe?g|webp)$/i.test(file?.name || '');
   if (!file || (!/^image\/(png|jpeg|webp)$/.test(file.type) && !named)) throw new Error('type');
@@ -219,8 +234,10 @@ async function refreshClient(seq) {
   const visual = await decodeClientDesign($('client-link').value);
   if (seq !== decodeSeq) return null;
   $('client-copy').hidden = true;
+  $('client-revoke').hidden = true;
   $('client-url').hidden = true;
   $('client-copy').dataset.url = '';
+  $('client-revoke').dataset.url = '';
   if (!visual) {
     clientShown = null;
     logoDataUrl = '';
@@ -347,6 +364,8 @@ $('client-make').addEventListener('click', async () => {
     $('client-url').innerHTML = `<a href="${esc(data.url)}">${esc(data.url)}</a>`;
     $('client-copy').hidden = false;
     $('client-copy').dataset.url = data.url;
+    $('client-revoke').hidden = false;
+    $('client-revoke').dataset.url = data.url;
     showClientPreview(shown, data.url);
     const logoNote = dropped
       ? ' Logo-ul nu încape în linkul curat, așa că nu este inclus.'
@@ -374,6 +393,7 @@ $('load').addEventListener('click', async () => {
     $('demo').innerHTML = data.store === 'memory' ? '<p class="demo-banner">Date de test — stocare locală în acest proces, nu Upstash Redis.</p>' : '';
     $('notice').textContent = orders.length ? `${orders.length} comenzi.` : 'Nu există comenzi încă.';
     $('copy').hidden = true;
+    $('revoke').hidden = true;
     $('url').hidden = true;
     renderList();
   } catch (error) {
@@ -386,6 +406,7 @@ $('list').addEventListener('click', (event) => {
   if (!card) return;
   selected = card.dataset.id;
   $('copy').hidden = true;
+  $('revoke').hidden = true;
   $('url').hidden = true;
   renderList();
 });
@@ -436,6 +457,8 @@ $('make').addEventListener('click', async () => {
     $('url').innerHTML = `<a href="${esc(data.url)}">${esc(data.url)}</a>`;
     $('copy').hidden = false;
     $('copy').dataset.url = data.url;
+    $('revoke').hidden = false;
+    $('revoke').dataset.url = data.url;
     showPreview(order, data.url);
     const logoNote = order.visual.logo?.dataUrl
       ? ' Logo-ul rămâne în comandă; linkul curat nu include fișierul.'
@@ -453,6 +476,41 @@ $('copy').addEventListener('click', async () => {
   } catch {
     $('notice').textContent = 'Selectează linkul și copiază-l manual.';
   }
+});
+
+async function revokeUrl(url, noticeId) {
+  const notice = $(noticeId);
+  if (!$('password').value) {
+    notice.textContent = 'Scrie parola, apoi revocă din nou.';
+    return;
+  }
+  if (!url) {
+    notice.textContent = 'Lipește linkul curat, apoi revocă.';
+    return;
+  }
+  notice.textContent = 'Se revocă linkul…';
+  try {
+    const response = await fetch(revokeEndpoint(), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: $('password').value, url })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Nu am putut revoca linkul.');
+    notice.textContent = 'Linkul a fost revocat. OBS nu mai primește overlay-ul curat.';
+  } catch (error) {
+    notice.textContent = error.message;
+  }
+}
+
+$('client-revoke').addEventListener('click', () => {
+  revokeUrl($('client-revoke').dataset.url || '', 'client-notice');
+});
+$('revoke').addEventListener('click', () => {
+  revokeUrl($('revoke').dataset.url || '', 'notice');
+});
+$('revoke-paste').addEventListener('click', () => {
+  revokeUrl($('revoke-link').value.trim(), 'client-notice');
 });
 
 window.addEventListener('message', (event) => {

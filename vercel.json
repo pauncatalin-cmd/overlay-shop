@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/studio.js": {
-      "includeFiles": "{v2,studio,lib,assets}/**"
+      "includeFiles": "{v2,studio,lib,_overlay,assets}/**"
     },
     "api/orders.js": {
       "includeFiles": "{studio,lib}/**"

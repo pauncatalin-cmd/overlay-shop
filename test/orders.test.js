@@ -78,6 +78,7 @@ test('comanda publică primește un număr scurt și linkul semnat nu duce telef
   const html = await page.text();
   assert.match(html, /DUPĂ MODIFICARE/);
   assert.doesNotMatch(html, /class="wm"|<span>WATERMARK<\/span>|secret-note/);
+  assert.match(link.url, /[?&]id=/);
 });
 
 test('lipsa numelui și depășirea ratei sunt respinse', async () => {
@@ -146,9 +147,9 @@ test('logo-ul mare nu blochează comanda, iar linkul de design se păstrează', 
 
 test('pagina publică nu mai arată codul, reclamele sau rotația', () => {
   const studio = readFileSync('studio/studio.js', 'utf8');
-  const live = readFileSync('v2/live.js', 'utf8');
+  const preview = readFileSync('v2/preview.js', 'utf8');
   assert.doesNotMatch(studio, /Copiază mesajul|Rotește telefonul|Reclame YST|encodeOrder/);
-  assert.doesNotMatch(live, /TIKSTAGE|YST · MODURI|sponsors/);
+  assert.doesNotMatch(preview, /TIKSTAGE|YST · MODURI|sponsors/);
   const banner = readFileSync('promo/banner.html', 'utf8');
   assert.match(banner, /Ești STREAMER și vrei un overlay personalizat\?/);
   assert.match(banner, /Îți faci overlay-ul tău în 2 minute pe kipzone\.ro/);

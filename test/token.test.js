@@ -6,9 +6,9 @@ import { V2_PRESETS, clientDesignToken, compactDesignUrl, decodeClientDesign, de
 process.env.OVERLAY_SIGNING_SECRET = 'test-signing-secret-value';
 process.env.ADMIN_PASSWORD = 'test-admin-password';
 process.env.OVERLAY_PUBLIC_ORIGIN = 'http://overlay.test';
-
 const { handle } = await import('../lib/studio-handler.js');
-const { verifyVisual } = await import('../lib/overlay-token.js');
+const { signVisual, verifyLink, verifyVisual } = await import('../lib/overlay-token.js');
+const { resetRevokeStore } = await import('../lib/revoke-store.js');
 
 test('codul păstrează diacriticele și varianta de pe live', () => {
   const code = encodeOrder(2, { brand: 'Cătălin', texts: [{ label: 'MULȚUMESC', handle: 'LIVE' }] }, { customerName: 'Ana Pop', phone: '+49 170 1234567' });
@@ -109,13 +109,15 @@ test('linkul semnat nu conține watermark-ul public', async () => {
   const html = await page.text();
   assert.equal(page.status, 200);
   assert.match(html, /Cătălin/);
-  assert.match(html, /data-public-preview="0"/);
-  assert.match(html, /live\.css/);
+  assert.match(html, /normalizeVisual/);
+  assert.match(html, /kip-data/);
   assert.doesNotMatch(html, /updateOverlayPreview|v1\/overlay|TIKSTAGE|Reclame YST/);
-  assert.doesNotMatch(html, /class="wm"|class="preview-mark"|<span>WATERMARK<\/span>/);
+  assert.doesNotMatch(html, /class="wm"|class="preview-mark"|<span>WATERMARK<\/span>|fillText\('PREVIEW'/);
+  assert.doesNotMatch(html, /src="[^"]*live\.js"|href="[^"]*live\.css"/);
   assert.doesNotMatch(html, /Ana Pop|secret-note/);
   const url = new URL(signed.url);
-  assert.equal(url.searchParams.get('v'), '2');
+  assert.equal(url.searchParams.get('v'), '3');
+  assert.ok(url.searchParams.get('id'));
   url.searchParams.set('s', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
   assert.equal((await handle(new Request(url))).status, 403);
   assert.equal(verifyVisual('test-signing-secret-value', '1', url.searchParams.get('p'), url.searchParams.get('s')), null);
@@ -144,22 +146,21 @@ test('linkul semnat păstrează webcam-ul și scenele, nu fișierul logo', async
 
 test('preview-urile publice au emblema și un PREVIEW diagonal, fără grilă', () => {
   const source = readFileSync('v2/overlay.html', 'utf8');
-  assert.match(source, /data-public-preview="1"/);
+  assert.match(source, /data-preview-build="1"/);
   assert.match(source, /kip-emblem\.png/);
-  assert.match(source, /WATERMARK/);
-  assert.match(source, /class="preview-mark"/);
-  assert.match(source, /<span>PREVIEW<\/span>/);
-  const css = readFileSync('v2/live.css', 'utf8');
-  const js = readFileSync('v2/live.js', 'utf8');
-  assert.match(css, /rgba\(246,243,233,\.16\)/);
-  assert.match(css, /rotate\(-28deg\)/);
-  assert.match(css, /128px/);
-  assert.doesNotMatch(css, /background-repeat|KIPZONE\.RO/);
+  assert.match(source, /preview\.js/);
+  assert.doesNotMatch(source, /live\.js|live\.css|data-public-preview/);
+  const js = readFileSync('v2/preview.js', 'utf8');
   assert.match(js, /fillText\('PREVIEW', 0, 0\)/);
-  assert.match(js, /rgba\(246,243,233,0\.16\)/);
+  assert.match(js, /fillText\('WATERMARK'/);
+  assert.match(js, /rgba\(246,243,233,0\.22\)/);
   assert.match(js, /-28 \* Math\.PI \/ 180/);
-  assert.doesNotMatch(js, /KIPZONE\.RO · PREVIEW|fillText\('WATERMARK'|for \(let/);
-  assert.doesNotMatch(js, /searchParams/);
+  assert.match(js, /canvas\.toDataURL\('image\/png'\)/);
+  assert.doesNotMatch(js, /data-public-preview|searchParams|class="wm"/);
+  assert.throws(() => readFileSync('v2/live.js', 'utf8'));
+  assert.throws(() => readFileSync('v2/live.css', 'utf8'));
+  const clean = readFileSync('_overlay/overlay.html', 'utf8');
+  assert.doesNotMatch(clean, /WATERMARK|PREVIEW|preview-mark|class="wm"/);
 });
 
 test('linkul ?c= sau doar codul se citește cu decodorul din studio și se semnează fără Upstash', async () => {
@@ -204,6 +205,14 @@ test('linkul ?c= sau doar codul se citește cu decodorul din studio și se semne
   assert.match(html, /NOVA/);
   assert.match(html, /data:image\/png;base64,a{80}/);
   assert.doesNotMatch(html, /class="wm"|class="preview-mark"|<span>WATERMARK<\/span>/);
+
+  const again = await handle(new Request('http://overlay.test/api/studio?route=sign', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: 'test-admin-password', order: encodeOrder(2, withLogo, {}) })
+  }));
+  const second = await again.json();
+  assert.notEqual(second.url, signed.url);
 });
 
 test('pagina /admin/ are caseta de link și README-ul spune cum se publică', () => {
@@ -218,6 +227,8 @@ test('pagina /admin/ are caseta de link și README-ul spune cum se publică', ()
   assert.match(admin, /visualForCleanLink/);
   assert.match(admin, /encodeOrder/);
   assert.match(admin, /api\/studio/);
+  assert.match(admin, /Revocă linkul/);
+  assert.match(admin, /revoke-paste/);
   assert.match(admin, /Nu am putut citi linkul\. Lipește adresa cu \?c= sau doar valoarea c\./);
   assert.match(admin, /Logo-ul nu încape în linkul curat/);
   const readme = readFileSync('README.md', 'utf8');
@@ -227,7 +238,56 @@ test('pagina /admin/ are caseta de link și README-ul spune cum se publică', ()
   assert.match(readme, /OVERLAY_PUBLIC_ORIGIN/);
   assert.match(readme, /UPSTASH_REDIS_REST_URL/);
   assert.match(readme, /UPSTASH_REDIS_REST_TOKEN/);
+  assert.match(readme, /OVERLAY_REVOKED_IDS/);
   assert.match(readme, /Other/);
   assert.doesNotMatch(readme, /OVERLAY_SIGNING_SECRET\s*[:=]\s*\S+/);
   assert.doesNotMatch(admin, /OVERLAY_SIGNING_SECRET\s*[:=]\s*['"][^'"]+['"]/);
+});
+
+test('linkul vechi v2 rămâne valid, iar linkul revocat sau modificat este refuzat', async () => {
+  process.env.KIP_ORDER_STORE = 'memory';
+  resetRevokeStore();
+  const visual = { brand: 'VECHI', texts: ['LINK VECHI'] };
+  const legacy = signVisual('test-signing-secret-value', 2, visual);
+  const oldUrl = new URL('http://overlay.test/api/studio');
+  oldUrl.searchParams.set('route', 'overlay');
+  oldUrl.searchParams.set('v', '2');
+  oldUrl.searchParams.set('p', legacy.payload);
+  oldUrl.searchParams.set('s', legacy.sig);
+  const oldPage = await handle(new Request(oldUrl));
+  const oldHtml = await oldPage.text();
+  assert.equal(oldPage.status, 200);
+  assert.match(oldHtml, /VECHI/);
+  assert.doesNotMatch(oldHtml, /class="wm"|preview-mark|<span>WATERMARK<\/span>|fillText\('PREVIEW'/);
+
+  const signedResponse = await handle(new Request('http://overlay.test/api/studio?route=sign', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: 'test-admin-password', order: encodeOrder(2, visual, {}) })
+  }));
+  const signed = await signedResponse.json();
+  assert.equal((await handle(new Request(signed.url))).status, 200);
+
+  const tampered = new URL(signed.url);
+  tampered.searchParams.set('p', `${tampered.searchParams.get('p')}x`);
+  assert.equal((await handle(new Request(tampered))).status, 403);
+
+  const revoked = await handle(new Request('http://overlay.test/api/studio?route=revoke', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: 'test-admin-password', url: signed.url })
+  }));
+  assert.equal(revoked.status, 200);
+  const blocked = await handle(new Request(signed.url));
+  assert.equal(blocked.status, 403);
+  assert.match(await blocked.text(), /revocat/);
+
+  const revokeOld = await handle(new Request('http://overlay.test/api/studio?route=revoke', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: 'test-admin-password', url: oldUrl.toString() })
+  }));
+  assert.equal(revokeOld.status, 200);
+  assert.equal((await handle(new Request(oldUrl))).status, 403);
+  assert.equal(verifyLink('test-signing-secret-value', '3', legacy.payload, legacy.sig, 'short'), null);
 });

@@ -1,0 +1,10 @@
+# GitHub Pages (Jekyll) publică magazinul. Renderer-ul curat rămâne în _overlay/ și lib/.
+exclude:
+  - lib
+  - api
+  - test
+  - scripts
+  - package.json
+  - vercel.json
+  - middleware.js
+  - README.md
