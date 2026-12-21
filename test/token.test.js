@@ -156,7 +156,17 @@ test('preview-urile publice au emblema și un PREVIEW diagonal, fără grilă', 
   assert.match(js, /rgba\(246,243,233,0\.22\)/);
   assert.match(js, /-28 \* Math\.PI \/ 180/);
   assert.match(js, /canvas\.toDataURL\('image\/png'\)/);
+  assert.match(js, /function drawWatermark\(bandTop\)/);
+  assert.match(js, /Math\.round\(\(bandTop \+ 1868\) \/ 2\)/);
+  assert.match(js, /fitSize\(brand, settings, 42, 16, brandMax\)/);
+  assert.match(js, /document\.fonts\.load/);
   assert.doesNotMatch(js, /data-public-preview|searchParams|class="wm"/);
+  assert.doesNotMatch(js, /900 - height \/ 2|translate\(540, 960\)/);
+  const live = readFileSync('_overlay/live.js', 'utf8');
+  assert.match(live, /refitWhenFontsReady/);
+  assert.match(live, /elementFont/);
+  const css = readFileSync('_overlay/live.css', 'utf8');
+  assert.match(css, /\.brand\{max-width:38%;overflow:hidden\}/);
   assert.throws(() => readFileSync('v2/live.js', 'utf8'));
   assert.throws(() => readFileSync('v2/live.css', 'utf8'));
   const clean = readFileSync('_overlay/overlay.html', 'utf8');
