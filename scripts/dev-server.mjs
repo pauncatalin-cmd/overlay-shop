@@ -69,6 +69,11 @@ const server = createServer(async (req, res) => {
 
   let pathname = decodeURIComponent(url.pathname);
   if (pathname.endsWith('/')) pathname += 'index.html';
+  if (/^\/(?:lib|_overlay|test|scripts)(?:\/|$)/.test(pathname) || /^\/v2\/live\.(?:js|css)$/.test(pathname)) {
+    res.statusCode = 404;
+    res.end('Nu există.');
+    return;
+  }
   const file = normalize(join(root, pathname));
   if (!file.startsWith(root)) {
     res.statusCode = 403;

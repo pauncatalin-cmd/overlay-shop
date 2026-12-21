@@ -8,7 +8,7 @@ const iconEl = document.getElementById('platform-icon');
 const logoSlot = document.getElementById('logo-slot');
 const logoImg = document.getElementById('chat-logo');
 const assetBase = document.documentElement.dataset.assetBase || 'assets/';
-const pub = document.documentElement.dataset.publicPreview === '1';
+const pub = false;
 
 const ACCOUNTS = ['tiktok', 'instagram', 'discord', 'kick', 'youtube'];
 const BAND_H = 88;
@@ -384,21 +384,7 @@ async function exportPng() {
       ctx.globalAlpha = 1;
     }
   }
-  if (pub) drawPreviewMark(ctx);
   return canvas.toDataURL('image/png');
-}
-
-function drawPreviewMark(ctx) {
-  ctx.save();
-  ctx.translate(540, 960);
-  ctx.rotate(-28 * Math.PI / 180);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(246,243,233,0.16)';
-  ctx.font = "900 italic 128px 'Barlow Condensed', Impact, sans-serif";
-  ctx.letterSpacing = '18px';
-  ctx.fillText('PREVIEW', 0, 0);
-  ctx.restore();
 }
 
 let initial = null;
@@ -407,22 +393,3 @@ try {
 } catch { initial = null; }
 boot(initial);
 
-if (pub) {
-  addEventListener('message', (event) => {
-    if (event.origin !== location.origin) return;
-    const data = event.data;
-    if (!data) return;
-    if (data.type === 'kip-preview') {
-      boot(data.visual, { replayIntro: Boolean(data.replayIntro) });
-      return;
-    }
-    if (data.type === 'kip-export') {
-      exportPng().then((dataUrl) => {
-        parent.postMessage({ type: 'kip-png', dataUrl }, location.origin);
-      }).catch(() => {
-        parent.postMessage({ type: 'kip-png', error: true }, location.origin);
-      });
-    }
-  });
-  parent.postMessage({ type: 'kip-preview-ready', version: 2 }, location.origin);
-}
