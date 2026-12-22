@@ -156,6 +156,9 @@ test('preview-urile publice au emblema și un PREVIEW diagonal, fără grilă', 
   assert.match(js, /rgba\(246,243,233,0\.22\)/);
   assert.match(js, /-28 \* Math\.PI \/ 180/);
   assert.match(js, /canvas\.toDataURL\('image\/png'\)/);
+  assert.match(js, /const box = drag \? logoBox : layoutLogo\(settings\)/);
+  assert.match(js, /canvas\.addEventListener\('pointerdown'/);
+  assert.match(readFileSync('v2/preview.css', 'utf8'), /touch-action:none/);
   assert.match(js, /function drawWatermark\(bandTop\)/);
   assert.match(js, /Math\.round\(\(bandTop \+ 1868\) \/ 2\)/);
   assert.match(js, /fitSize\(brand, settings, 42, 16, brandMax\)/);
