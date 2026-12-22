@@ -513,7 +513,7 @@ window.addEventListener('message', (event) => {
     notice.textContent = 'PNG-ul preview-ului s-a descărcat.';
   }
 });
-frame.src = 'v2/overlay.html?v=20261221-fit';
+frame.src = 'v2/overlay.html?v=20261222-drag';
 renderStep();
 
 async function applyShared() {

@@ -15,6 +15,7 @@ let items = [];
 let index = 0;
 let introAt = 0;
 let drag = null;
+let exporting = false;
 let logoBox = { left: 0, top: 0, width: 180, height: 180 };
 
 function fit() {
@@ -331,21 +332,21 @@ function paint() {
 
   if (settings.logo?.dataUrl) {
     loadLogo(settings.logo.dataUrl);
-    const box = layoutLogo(settings);
+    const box = drag ? logoBox : layoutLogo(settings);
     if (logoImage.image && logoImage.image.complete && logoImage.image.naturalWidth) {
       ctx.save();
       ctx.globalAlpha = settings.logo.opacity || 0.18;
       ctx.drawImage(logoImage.image, box.left, box.top, box.width, box.height);
       ctx.restore();
     }
-    if (drag || canvas.dataset.logoOn === '1') {
+    if (!exporting && (drag || canvas.dataset.logoOn === '1')) {
       ctx.save();
       ctx.strokeStyle = '#ffd34f';
       ctx.setLineDash([6, 4]);
       ctx.strokeRect(box.left - 5, box.top - 5, box.width + 10, box.height + 10);
       ctx.setLineDash([]);
       ctx.fillStyle = '#ffd34f';
-      ctx.fillRect(box.left + box.width - 9, box.top + box.height - 9, 16, 16);
+      ctx.fillRect(box.left + box.width - 14, box.top + box.height - 14, 28, 28);
       ctx.restore();
     }
   }
@@ -385,7 +386,7 @@ function scenePoint(event) {
 function hitLogo(point) {
   if (!current.logo?.dataUrl) return '';
   const box = logoBox;
-  if (point.x >= box.left + box.width - 12 && point.x <= box.left + box.width + 10 && point.y >= box.top + box.height - 12 && point.y <= box.top + box.height + 10) {
+  if (point.x >= box.left + box.width - 28 && point.x <= box.left + box.width + 18 && point.y >= box.top + box.height - 28 && point.y <= box.top + box.height + 18) {
     return 'resize';
   }
   if (point.x >= box.left && point.x <= box.left + box.width && point.y >= box.top && point.y <= box.top + box.height) {
@@ -437,11 +438,14 @@ canvas.addEventListener('pointermove', (event) => {
     logoBox.width = Math.max(64, Math.min(480, drag.width + (point.x - drag.start.x)));
     const image = logoImage.image;
     logoBox.height = image && image.width ? logoBox.width * (image.height / image.width) : logoBox.width;
+    logoBox.left = Math.min(box.right - logoBox.width, Math.max(box.left, logoBox.left));
+    logoBox.top = Math.min(box.bottom - logoBox.height, Math.max(box.top, logoBox.top));
     current.logo.size = Math.round(logoBox.width);
   } else {
     logoBox.left = Math.min(box.right - logoBox.width, Math.max(box.left, point.x - drag.dx));
     logoBox.top = Math.min(box.bottom - logoBox.height, Math.max(box.top, point.y - drag.dy));
   }
+  rememberLogo();
 });
 function endDrag() {
   if (!drag) return;
@@ -453,8 +457,14 @@ canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', endDrag);
 
 function exportPng() {
-  paint();
-  return canvas.toDataURL('image/png');
+  exporting = true;
+  try {
+    paint();
+    return canvas.toDataURL('image/png');
+  } finally {
+    exporting = false;
+    paint();
+  }
 }
 
 let initial = null;
